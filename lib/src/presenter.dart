@@ -7,7 +7,7 @@ mixin HermepPresenter<M, I> {
   late M viewModel;
   late I viewInterface;
 
-  HermepPage get _hermepViewInterface => (this.viewInterface as HermepPage);
+  HermepPage get _hermepViewInterface => (viewInterface as HermepPage);
 
   /// initialize data
   void init();
@@ -21,9 +21,9 @@ mixin HermepPresenter<M, I> {
   /// get page mounted
   bool get mounted => _hermepViewInterface.mounted;
 
-  /// refresh the view
+  /// refresh the view, see [HermepPage.refreshView]
   void refreshView({bool? force, void Function()? fn}) {
-    (this.viewInterface as HermepPage).refreshView(
+    _hermepViewInterface.refreshView(
       force: force,
       fn: fn,
     );

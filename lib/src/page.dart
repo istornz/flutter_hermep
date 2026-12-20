@@ -2,9 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'presenter.dart';
 
 /// the view interface to call all view logic
+@Deprecated(
+  'HermepView is not used by Hermep. '
+  'Declare your own view mixin instead. Will be removed in 2.0.0.',
+)
 abstract class HermepView {}
 
-/// create a MVC pattern page
+/// create an MVP (Model-View-Presenter) pattern page
 abstract class HermepPage<M, P, W extends StatefulWidget> extends State<W> {
   /// contain all animation controllers mapped with
   /// the value notifier associated to launch/stop the animation
@@ -13,7 +17,8 @@ abstract class HermepPage<M, P, W extends StatefulWidget> extends State<W> {
   /// presenter which contain all the logical method to present in the view
   late P presenter;
 
-  /// view model which contain all data arguments related to your view
+  /// model which contains all data related to your view
+  /// (named `viewModel` for historical reasons, it is the MVP model)
   late M viewModel;
 
   /// create your presenter inside this method
@@ -22,35 +27,40 @@ abstract class HermepPage<M, P, W extends StatefulWidget> extends State<W> {
   /// create all your animations here and assign them to ```animationControllers```
   void createAnimations() {}
 
-  /// called after the view was rendered
+  /// called after the first frame of the view was rendered,
+  /// only if the page is still mounted at that time
   void afterViewInit() {}
 
   @override
   void dispose() {
-    this._disposePage();
+    _disposePage();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    this._initPage(this.createPresenter());
-    this.createAnimations();
-    this._initAnimations();
-    WidgetsBinding.instance.addPostFrameCallback((_) => afterViewInit());
+    _initPage(createPresenter());
+    createAnimations();
+    _initAnimations();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        afterViewInit();
+      }
+    });
   }
 
-  /// page initializer which create & assign view model & presenter
+  /// page initializer which creates & assigns the model & presenter
   void _initPage(HermepPresenter presenter) {
     presenter.init();
-    this.viewModel = presenter.viewModel;
+    viewModel = presenter.viewModel;
     this.presenter = presenter as P;
-    this.animationControllers = {};
+    animationControllers = {};
   }
 
   /// init all the animation controllers
   void _initAnimations() {
-    this.animationControllers.forEach((notifier, animation) {
+    animationControllers.forEach((notifier, animation) {
       notifier.addListener(() {
         if (notifier.value) {
           animation.forward();
@@ -64,22 +74,27 @@ abstract class HermepPage<M, P, W extends StatefulWidget> extends State<W> {
   /// called when page has been disposed
   /// all animation controllers was disposed
   void _disposePage() {
-    (this.presenter as HermepPresenter).dispose();
-    this.disposeAnimationController();
+    (presenter as HermepPresenter).dispose();
+    disposeAnimationController();
   }
 
-  /// dispose all animation controllers
+  /// dispose all animation controllers and the value notifiers
+  /// registered with them in ```animationControllers```
   void disposeAnimationController() {
-    this.animationControllers.forEach((notifier, animation) {
+    animationControllers.forEach((notifier, animation) {
       notifier.dispose();
       animation.stop();
       animation.dispose();
     });
-    this.animationControllers = {};
+    animationControllers = {};
   }
 
-  /// refresh the page view only if widget is mounted
-  /// use force to force refresh even if widget is already mounted
+  /// refresh the page view (calls `setState`) if the widget is mounted.
+  ///
+  /// The view is never refreshed when the widget is not mounted.
+  /// Pass `force: false` to skip the refresh; `force: true` or `null`
+  /// (default) both refresh the view.
+  /// `fn` is passed to `setState` and runs before the rebuild.
   void refreshView({bool? force, void Function()? fn}) {
     if (!mounted || (force != null && !force)) {
       return;
