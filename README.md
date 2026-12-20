@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/istornz/hermep/master/images/hermep.webp?raw=true"/>
+  <img src="https://raw.githubusercontent.com/istornz/flutter_hermep/master/images/hermep.webp?raw=true"/>
 </p>
 <br />
 
@@ -7,28 +7,32 @@
   <a href="https://pub.dev/packages/hermep"><img src="https://img.shields.io/pub/points/hermep?style=for-the-badge" style="margin-right: 10px" /></a>
   <a href="https://pub.dev/packages/hermep"><img src="https://img.shields.io/pub/likes/hermep?style=for-the-badge" style="margin-right: 10px" /></a>
   <a href="https://pub.dev/packages/hermep"><img src="https://img.shields.io/pub/v/hermep?style=for-the-badge" style="margin-right: 10px" /></a>
-  <a href="https://github.com/istornz/hermep"><img src="https://img.shields.io/github/stars/istornz/hermep?style=for-the-badge" /></a>
+  <a href="https://github.com/istornz/flutter_hermep"><img src="https://img.shields.io/github/stars/istornz/flutter_hermep?style=for-the-badge" /></a>
 </div>
 <br />
 
 <div align="center">
   <a href="https://radion-app.com" target="_blank" alt="Radion - Ultimate gaming app">
-    <img src="https://raw.githubusercontent.com/istornz/hermep/master/images/radion.webp?raw=true" width="600px" alt="Radion banner - Ultimate gaming app" />
+    <img src="https://raw.githubusercontent.com/istornz/flutter_hermep/master/images/radion.webp?raw=true" width="600px" alt="Radion banner - Ultimate gaming app" />
   </a>
 </div>
 <br />
 
-An **MVVM state** management library which let **full access** to widget state.
+An **MVP** (Model-View-Presenter) state management library which gives you **full access** to the widget state.
 
 ## 🧐 What is it ?
 
-Hermep provide a way to create an **MVVM** page structure and let you **full access** to the widget state. Coding & testing will be easier 😇
+Hermep provides a way to create an **MVP** page structure and gives you **full access** to the widget state. Coding & testing will be easier 😇
+
+- **Model**: a plain data container holding the page state (exposed as `viewModel`).
+- **View**: your page `State`, which renders the model and implements a view interface (navigation, dialogs, snackbars...).
+- **Presenter**: the business logic. It updates the model, calls `refreshView()` and talks to the view through its interface.
 
 To summarize It's just a **very simple wrapper** to split your code logic 😎
 
 ## 👻 Getting started
 
-- Create a **model** file `<your_class>_viewmodel.dart`
+- Create a **model** file `<your_class>_model.dart`
 
 ```dart
 class YourClassModel with HermepModel {
@@ -147,16 +151,19 @@ this.viewModel.triggerAnimation.value = false;
 Hermep can be **fully tested** by getting the **presenter** & **model** instances directly from your tests. This can be achieved with only _3 lines_ of code 😎.
 
 ```dart
-final dynamic yourClassPageState = tester.state(find.byType(YourClassPage));
-final YourClassPresenter presenter = yourClassPageState.presenter;
-final YourClassModel model = yourClassPageState.viewModel;
+final HermepPage<YourClassModel, YourClassPresenter, StatefulWidget> state =
+    tester.state(find.byType(YourClassPage));
+final YourClassPresenter presenter = state.presenter;
+final YourClassModel model = state.viewModel;
 ```
+
+Your page state class is private, so read it through `HermepPage`: give your model & presenter types, and `StatefulWidget` as the last type. Everything stays statically typed, no `dynamic` needed.
 
 You can now check all your **model data** & **trigger** some functions from your presenter in your test 🚀.
 
 ## 🤖 Use Hermep with AI coding agents
 
-This repository ships a ready-to-use **agent skill** ([`.agents/skills/flutter-lib-hermep`](https://github.com/istornz/hermep/tree/master/.agents/skills/flutter-lib-hermep/SKILL.md)). It teaches your AI coding agent how Hermep works (page / presenter / model structure, lifecycle, animations, testing, common mistakes) so it generates correct code on the first try.
+This repository ships a ready-to-use **agent skill** ([`.agents/skills/flutter-lib-hermep`](https://github.com/istornz/flutter_hermep/tree/master/.agents/skills/flutter-lib-hermep/SKILL.md)). It teaches your AI coding agent how Hermep works (page / presenter / model structure, lifecycle, animations, testing, common mistakes) so it generates correct code on the first try.
 
 It follows the open `SKILL.md` format, so it works with **Codex**, **Gemini CLI**, **Claude Code** and any other agent supporting [Agent Skills](https://agentskills.io). For agents without skill support (Cursor, Copilot, Aider...), see [below](#agents-without-skill-support).
 
@@ -165,7 +172,7 @@ It follows the open `SKILL.md` format, so it works with **Codex**, **Gemini CLI*
 From the root of **your** Flutter project (`flutter pub add hermep` first):
 
 ```bash
-npx skills add istornz/hermep
+npx skills add istornz/flutter_hermep
 ```
 
 This uses the [skills CLI](https://skills.sh) which detects your agents and installs the skill in the right folder for each of them. Run `npx skills update` to get the latest version later. Set `DISABLE_TELEMETRY=1` to opt out of anonymous install telemetry.
@@ -176,7 +183,7 @@ This uses the [skills CLI](https://skills.sh) which detects your agents and inst
 ```bash
 mkdir -p .agents/skills/flutter-lib-hermep
 curl -o .agents/skills/flutter-lib-hermep/SKILL.md \
-  https://raw.githubusercontent.com/istornz/hermep/master/.agents/skills/flutter-lib-hermep/SKILL.md
+  https://raw.githubusercontent.com/istornz/flutter_hermep/master/.agents/skills/flutter-lib-hermep/SKILL.md
 ```
 
 | Agent | Project folder | Notes |
@@ -214,7 +221,7 @@ Add a fade-in animation to my Hermep login page, following the flutter-lib-herme
 The skill is a plain Markdown file. If your tool has no skill system, reference it from its instructions file (`AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.cursor/rules`, `.github/copilot-instructions.md`...):
 
 ```md
-This project uses the Hermep MVVM library. Before creating or editing a page,
+This project uses the Hermep MVP library. Before creating or editing a page,
 read and follow `.agents/skills/flutter-lib-hermep/SKILL.md`.
 ```
 
@@ -223,7 +230,7 @@ Or simply paste the content of `SKILL.md` in your prompt.
 ## Psst 🤫 !
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/istornz/hermep/master/images/koby.webp?raw=true" />
+  <img src="https://raw.githubusercontent.com/istornz/flutter_hermep/master/images/koby.webp?raw=true" />
 </p>
 
 You can use Hermep with [Koby for VSCode](https://marketplace.visualstudio.com/items?itemName=istornz.koby) to generate **all needed files** (presenter, model & page) with 2 clicks 🤩.

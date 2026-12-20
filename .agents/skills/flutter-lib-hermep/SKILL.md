@@ -1,20 +1,22 @@
 ---
 name: flutter-lib-hermep
-description: "Use the Hermep MVVM state management library for Flutter. Use when: creating pages with MVVM pattern, splitting view/presenter/model, managing animations with ValueNotifier, writing widget tests with presenter/model access, structuring Flutter pages with HermepPage/HermepPresenter/HermepModel."
+description: "Use the Hermep MVP (Model-View-Presenter) state management library for Flutter. Use when: creating pages with MVP pattern, splitting view/presenter/model, managing animations with ValueNotifier, writing widget tests with presenter/model access, structuring Flutter pages with HermepPage/HermepPresenter/HermepModel."
 ---
 
-# Hermep — Flutter MVVM State Management Library
+# Hermep — Flutter MVP State Management Library
 
-Hermep is a lightweight MVVM state management library for Flutter that enforces a clean separation between **View** (page/widget), **Presenter** (business logic), and **Model** (data/state). It provides built-in animation management and full testability by exposing presenter and model instances.
+Hermep is a lightweight MVP (Model-View-Presenter) state management library for Flutter that enforces a clean separation between **View** (page/widget), **Presenter** (business logic), and **Model** (data/state). It provides built-in animation management and full testability by exposing presenter and model instances.
 
 - **Package**: `hermep` (pub.dev)
 - **Dart SDK**: `>=3.0.3 <4.0.0`
-- **Flutter**: `>=1.17.0`
+- **Flutter**: `>=3.10.0`
 - **Import**: `import 'package:hermep/hermep.dart';`
 
 ## Architecture Overview
 
-Hermep implements an MVVM pattern with three core components:
+Hermep implements an MVP pattern with three core components. The presenter holds a reference to the view (through the view mixin) and refreshes it imperatively with `refreshView()`; there is no data binding.
+
+> **Naming note**: the model is exposed as a field named `viewModel` (on both the page and the presenter) for historical reasons. It is the MVP **Model**, a pure data container, not an MVVM ViewModel: keep all logic in the presenter.
 
 ```
 ┌──────────────────────────────────────────────────┐
@@ -139,7 +141,7 @@ The state class also mixes in the view mixin.
 - Override `createPresenter()` to instantiate the presenter, passing `this` as the view interface.
 - Access state via `this.viewModel.<field>`.
 - Call presenter methods via `this.presenter.<method>()`.
-- Override `afterViewInit()` for post-render initialization (called after first frame via `addPostFrameCallback`).
+- Override `afterViewInit()` for post-render initialization (called after first frame via `addPostFrameCallback`, skipped if the page was disposed before that frame).
 - Override `createAnimations()` for animation setup.
 
 ```dart
@@ -205,7 +207,7 @@ The `HermepPage` manages the full lifecycle automatically in `initState()`:
 3. `viewModel` and `presenter` are assigned to the state
 4. `createAnimations()` — sets up animation controllers
 5. Animation listeners are initialized (`_initAnimations()`)
-6. `afterViewInit()` — called after the first frame is rendered (post-frame callback)
+6. `afterViewInit()` — called after the first frame is rendered (post-frame callback), only if the page is still mounted
 
 On `dispose()`:
 
@@ -350,7 +352,8 @@ Future<void> setup(WidgetTester tester) async {
   await tester.pumpWidget(MaterialApp(home: ExamplePage()));
   await tester.pumpAndSettle();
 
-  final dynamic state = tester.state(find.byType(ExamplePage));
+  final HermepPage<ExampleModel, ExamplePresenter, StatefulWidget> state =
+      tester.state(find.byType(ExamplePage));
   presenter = state.presenter;
   model = state.viewModel;
 }
@@ -371,7 +374,7 @@ testWidgets('should increment counter', (WidgetTester tester) async {
 });
 ```
 
-**Key pattern**: Use `tester.state(find.byType(YourPage))` then cast to access `.presenter` and `.viewModel`.
+**Key pattern**: Use `tester.state(find.byType(YourPage))` typed as `HermepPage<YourModel, YourPresenter, StatefulWidget>` to access `.presenter` and `.viewModel`. The page state class is private, so it cannot be named in tests; `StatefulWidget` as the last type argument works for any page. Do not use `dynamic`: it loses type checking.
 
 ## API Reference
 
