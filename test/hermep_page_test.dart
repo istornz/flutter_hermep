@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermep/hermep.dart';
 
 import 'utils/pages/simple/simple.dart';
 import 'utils/pages/simple/simple_model.dart';
@@ -11,12 +12,13 @@ void main() {
 
   group('Hermep page test', () {
     void getHermepState(WidgetTester tester) {
-      final dynamic simpleWidgetState = tester.state(find.byType(SimplePage));
-      presenter = simpleWidgetState.presenter;
-      model = simpleWidgetState.viewModel;
+      final HermepPage<SimpleModel, SimplePresenter, StatefulWidget> state =
+          tester.state(find.byType(SimplePage));
+      presenter = state.presenter;
+      model = state.viewModel;
     }
 
-    Future _beforeEach(
+    Future beforeEach(
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -29,7 +31,7 @@ void main() {
     }
 
     testWidgets('should display correct page', (WidgetTester tester) async {
-      await _beforeEach(tester);
+      await beforeEach(tester);
 
       expect(find.text('Simple'), findsOneWidget);
       expect(find.text('You have pushed the button this many times:'),
@@ -39,7 +41,7 @@ void main() {
 
     testWidgets('should increment counter on button tap',
         (WidgetTester tester) async {
-      await _beforeEach(tester);
+      await beforeEach(tester);
 
       expect(model.counter, 0);
 
