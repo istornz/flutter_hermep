@@ -1,3 +1,7 @@
+## 1.2.7+1
+
+- Fix static analysis lint (missing type annotation in `HermepPresenter`).
+
 ## 1.2.7
 
 - Add `flutter-lib-hermep` AI agent skill (Claude Code, Codex, Gemini CLI...), installable with `npx skills add istornz/hermep`.
