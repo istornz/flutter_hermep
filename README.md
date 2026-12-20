@@ -8,7 +8,8 @@
   <a href="https://pub.dev/packages/hermep"><img src="https://img.shields.io/pub/likes/hermep?style=for-the-badge" style="margin-right: 10px" /></a>
   <a href="https://pub.dev/packages/hermep"><img src="https://img.shields.io/pub/popularity/hermep?style=for-the-badge" style="margin-right: 10px" /></a>
   <a href="https://pub.dev/packages/hermep"><img src="https://img.shields.io/pub/v/hermep?style=for-the-badge" style="margin-right: 10px" /></a>
-  <a href="https://github.com/istornz/hermep"><img src="https://img.shields.io/github/stars/istornz/hermep?style=for-the-badge" /></a>
+  <a href="https://github.com/istornz/hermep"><img src="https://img.shields.io/github/stars/istornz/hermep?style=for-the-badge" style="margin-right: 10px" /></a>
+  <a href="https://skills.sh/istornz/hermep"><img src="https://skills.sh/b/istornz/hermep" /></a>
 </div>
 <br />
 
@@ -29,7 +30,7 @@ To summarize It's just a **very simple wrapper** to split your code logic 😎
 
 ## 👻 Getting started
 
-- Create a **model** file ```<your_class>_viewmodel.dart```
+- Create a **model** file `<your_class>_viewmodel.dart`
 
 ```dart
 class YourClassModel with HermepModel {
@@ -37,7 +38,7 @@ class YourClassModel with HermepModel {
 }
 ```
 
-- Create the **presenter** file ```<your_class>_presenter.dart```.
+- Create the **presenter** file `<your_class>_presenter.dart`.
 
 ```dart
 class YourClassPresenter with HermepPresenter<YourClassModel, YourClassView> {
@@ -56,7 +57,7 @@ class YourClassPresenter with HermepPresenter<YourClassModel, YourClassView> {
 }
 ```
 
-- Create the **page** file ```<your_class>.dart```.
+- Create the **page** file `<your_class>.dart`.
 
 ```dart
 mixin YourClassView {}
@@ -68,7 +69,7 @@ class YourClassPage extends StatefulWidget {
   _YourClassPageState createState() => _YourClassPageState();
 }
 
-class _YourClassPageState extends HermepPage<YourClassModel, YourClassPresenter> with YourClassView {
+class _YourClassPageState extends HermepPage<YourClassModel, YourClassPresenter, YourClassPage> with YourClassView {
   @override
   void createAnimations() { }
 
@@ -89,7 +90,7 @@ class _YourClassPageState extends HermepPage<YourClassModel, YourClassPresenter>
 
 Yes you can use **animations** with Hermep and it's very easy !
 
-- In your ```model.dart``` file, create the **animation** & **value notifier** (used to trigger animation)
+- In your `model.dart` file, create the **animation** & **value notifier** (used to trigger animation)
 
 ```dart
 class YourClassModel with HermepModel {
@@ -100,7 +101,7 @@ class YourClassModel with HermepModel {
 }
 ```
 
-- In your ```presenter.dart``` file, init the animation **value notifier**.
+- In your `presenter.dart` file, init the animation **value notifier**.
 
 ```dart
 // [...]
@@ -111,7 +112,7 @@ void init() {
 // [...]
 ```
 
-- In your page, override the ```createAnimations()``` method to init the animation controller & assign animation tween.
+- In your page, override the `createAnimations()` method to init the animation controller & assign animation tween.
 
 ```dart
 // [...]
@@ -133,7 +134,7 @@ void createAnimations() {
 // [..]
 ```
 
-- To trigger ```on``` or ```off``` your animation, just **set the value notifier** in your presenter 🎉.
+- To trigger `on` or `off` your animation, just **set the value notifier** in your presenter 🎉.
 
 ```dart
 // launch the animation
@@ -145,7 +146,7 @@ this.viewModel.triggerAnimation.value = false;
 
 ## ✅ Testing
 
-Hermep can be **fully tested** by getting the **presenter** & **model** instances directly from your tests. This can be achieved with only *3 lines* of code 😎.
+Hermep can be **fully tested** by getting the **presenter** & **model** instances directly from your tests. This can be achieved with only _3 lines_ of code 😎.
 
 ```dart
 final dynamic yourClassPageState = tester.state(find.byType(YourClassPage));
@@ -154,6 +155,72 @@ final YourClassModel model = yourClassPageState.viewModel;
 ```
 
 You can now check all your **model data** & **trigger** some functions from your presenter in your test 🚀.
+
+## 🤖 Use Hermep with AI coding agents
+
+This repository ships a ready-to-use **agent skill** ([`.agents/skills/flutter-lib-hermep`](https://github.com/istornz/hermep/tree/master/.agents/skills/flutter-lib-hermep/SKILL.md)). It teaches your AI coding agent how Hermep works (page / presenter / model structure, lifecycle, animations, testing, common mistakes) so it generates correct code on the first try.
+
+It follows the open `SKILL.md` format, so it works with **Codex**, **Gemini CLI**, **Claude Code** and any other agent supporting [Agent Skills](https://agentskills.io). For agents without skill support (Cursor, Copilot, Aider...), see [below](#agents-without-skill-support).
+
+### Install the skill
+
+From the root of **your** Flutter project (`flutter pub add hermep` first):
+
+```bash
+npx skills add istornz/hermep
+```
+
+This uses the [skills CLI](https://skills.sh) which detects your agents and installs the skill in the right folder for each of them. Run `npx skills update` to get the latest version later. Set `DISABLE_TELEMETRY=1` to opt out of anonymous install telemetry.
+
+<details>
+<summary>Manual installation (without Node.js)</summary>
+
+```bash
+mkdir -p .agents/skills/flutter-lib-hermep
+curl -o .agents/skills/flutter-lib-hermep/SKILL.md \
+  https://raw.githubusercontent.com/istornz/hermep/master/.agents/skills/flutter-lib-hermep/SKILL.md
+```
+
+| Agent | Project folder | Notes |
+| --- | --- | --- |
+| **Codex** | `.agents/skills/` | Covered by the command above. |
+| **Gemini CLI** | `.agents/skills/` or `.gemini/skills/` | Covered by the command above. |
+| **Claude Code** | `.claude/skills/` | Link it: `mkdir -p .claude/skills && ln -s ../../.agents/skills/flutter-lib-hermep .claude/skills/flutter-lib-hermep` (or copy the folder). |
+
+Each agent also supports a user-level folder (for example `~/.agents/skills/`, `~/.gemini/skills/` or `~/.claude/skills/`) to make the skill available in **all** your projects.
+
+</details>
+
+Commit the installed files so your whole team benefits from them.
+
+### Use it
+
+Just ask your agent in natural language, naming the skill. Most agents also load it automatically when your request is about Hermep, and you can invoke it explicitly (`$flutter-lib-hermep` in Codex, `/flutter-lib-hermep` in Claude Code, `/skills` to list it in Gemini CLI):
+
+```text
+Apply Hermep in my project, based on the flutter-lib-hermep skill.
+Convert lib/pages/profile_page.dart to the Hermep page / presenter / model structure.
+```
+
+```text
+Using the flutter-lib-hermep skill, create a new "settings" page with a
+presenter, a model and a widget test that checks the model after a tap.
+```
+
+```text
+Add a fade-in animation to my Hermep login page, following the flutter-lib-hermep skill.
+```
+
+### Agents without skill support
+
+The skill is a plain Markdown file. If your tool has no skill system, reference it from its instructions file (`AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.cursor/rules`, `.github/copilot-instructions.md`...):
+
+```md
+This project uses the Hermep MVVM library. Before creating or editing a page,
+read and follow `.agents/skills/flutter-lib-hermep/SKILL.md`.
+```
+
+Or simply paste the content of `SKILL.md` in your prompt.
 
 ## Psst 🤫 !
 
