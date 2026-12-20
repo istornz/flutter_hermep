@@ -1,3 +1,9 @@
+## 1.2.7
+
+- Add `flutter-lib-hermep` AI agent skill (Claude Code, Codex, Gemini CLI...), installable with `npx skills add istornz/hermep`.
+- Document the skill usage in README & fix `HermepPage` generics in the README example.
+- Upgrade dependencies.
+
 ## 1.2.6
 - Upgrade dependencies.
 
