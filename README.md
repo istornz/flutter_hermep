@@ -101,7 +101,6 @@ class _YourClassPageState
 | Member | Where | When |
 | --- | --- | --- |
 | `init()` | presenter | Once, when the page is created (before the first build). |
-| `createAnimations()` | page | Once, right after `init()`. |
 | `afterViewInit()` | page | Once, after the first frame (skipped if the page was already disposed). |
 | `dispose()` | presenter | Once, when the page is disposed. |
 | `refreshView([fn])` | both | Runs `fn`, then rebuilds the page if it is mounted. |
@@ -110,45 +109,31 @@ class _YourClassPageState
 
 ## 💫 Animations
 
-Yes you can use **animations** with Hermep and it's very easy !
+Hermep does not manage animations: use [flutter_animate](https://pub.dev/packages/flutter_animate), the recommended package. No controller, no ticker, nothing to dispose.
 
-- In your **model**, add a `ValueNotifier<bool>` used to trigger the animation.
+- In your **model**, add a flag describing the state to animate to.
 
 ```dart
 class YourClassModel with HermepModel {
-  final ValueNotifier<bool> isBig = ValueNotifier(false);
+  bool isBig = false;
 }
 ```
 
-- In your **page** (with a `TickerProviderStateMixin`), register the controller in `createAnimations()`. Hermep plays it forward when the trigger becomes `true`, in reverse when it becomes `false`, and disposes it with the page.
+- In your **presenter**, change it and refresh the view.
 
 ```dart
-late final Animation<double> size;
-
-@override
-void createAnimations() {
-  final controller = registerAnimation(
-    model.isBig,
-    AnimationController(duration: const Duration(seconds: 1), vsync: this),
-  );
-  size = Tween<double>(begin: 50, end: 300).animate(controller);
+void onToggleTap() {
+  model.isBig = !model.isBig;
+  refreshView();
 }
-
-// In build(), only rebuild what moves:
-AnimatedBuilder(
-  animation: size,
-  builder: (context, child) => SizedBox.square(dimension: size.value, child: child),
-  child: const FlutterLogo(),
-)
 ```
 
-- In your **presenter**, just **set the value notifier** 🎉, and dispose it since the presenter owns the model.
+- In your **page**, bind the animation `target` to the flag: flutter_animate plays the effects forward when it goes to `1` and in reverse when it goes back to `0`.
 
 ```dart
-void onToggleTap() => model.isBig.value = !model.isBig.value;
-
-@override
-void dispose() => model.isBig.dispose();
+const FlutterLogo(size: 50)
+    .animate(target: model.isBig ? 1 : 0)
+    .scaleXY(end: 6, duration: 1.seconds, curve: Curves.easeInOut)
 ```
 
 ## ✅ Testing

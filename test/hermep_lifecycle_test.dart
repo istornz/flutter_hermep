@@ -13,20 +13,18 @@ void main() {
       tester.state<LifecyclePageState>(find.byType(LifecyclePage));
 
   group('Hermep page lifecycle', () {
-    testWidgets('runs init, createAnimations and afterViewInit once', (
+    testWidgets('runs init and afterViewInit once', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(LifecyclePage(recorder: recorder));
 
       expect(recorder.initCount, 1);
-      expect(recorder.createAnimationsCount, 1);
       expect(recorder.afterViewInitCount, 1);
 
       pageState(tester).refreshView();
       await tester.pump();
 
       expect(recorder.initCount, 1);
-      expect(recorder.createAnimationsCount, 1);
       expect(recorder.afterViewInitCount, 1);
     });
 

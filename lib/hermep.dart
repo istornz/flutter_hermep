@@ -3,7 +3,6 @@
 /// and a model ([HermepModel]).
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 part 'src/model.dart';

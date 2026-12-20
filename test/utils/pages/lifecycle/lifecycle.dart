@@ -4,7 +4,6 @@ import 'package:hermep/hermep.dart';
 /// Records how many times each lifecycle hook ran, for the tests.
 class LifecycleRecorder {
   int initCount = 0;
-  int createAnimationsCount = 0;
   int afterViewInitCount = 0;
   int buildCount = 0;
   int presenterDisposeCount = 0;
@@ -51,11 +50,6 @@ class LifecyclePageState
   @override
   LifecyclePresenter createPresenter() =>
       LifecyclePresenter(this, widget.recorder);
-
-  @override
-  void createAnimations() {
-    widget.recorder.createAnimationsCount++;
-  }
 
   @override
   void afterViewInit() {

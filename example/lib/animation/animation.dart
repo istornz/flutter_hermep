@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hermep/hermep.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'animation_model.dart';
 import 'animation_presenter.dart';
@@ -15,36 +16,20 @@ class AnimationPage extends StatefulWidget {
 
 class _AnimationPageState
     extends HermepPage<AnimationModel, AnimationPresenter, AnimationPage>
-    with AnimationView, SingleTickerProviderStateMixin {
-  late final Animation<double> _size;
-
+    with AnimationView {
   @override
   AnimationPresenter createPresenter() => AnimationPresenter(this);
-
-  @override
-  void createAnimations() {
-    // Hermep plays the controller when `isBig` changes and disposes it.
-    final controller = registerAnimation(
-      model.isBig,
-      AnimationController(duration: const Duration(seconds: 1), vsync: this),
-    );
-    _size = Tween<double>(begin: 50, end: 300).animate(controller);
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Animation')),
       body: Center(
-        // Only the logo rebuilds on each animation frame.
-        child: AnimatedBuilder(
-          animation: _size,
-          builder: (context, child) => SizedBox.square(
-            dimension: _size.value,
-            child: child,
-          ),
-          child: const FlutterLogo(),
-        ),
+        // flutter_animate plays the effect forward when `target` goes to 1
+        // and in reverse when it goes back to 0.
+        child: const FlutterLogo(size: 50)
+            .animate(target: model.isBig ? 1 : 0)
+            .scaleXY(end: 6, duration: 1.seconds, curve: Curves.easeInOut),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: presenter.onToggleTap,
