@@ -1,48 +1,38 @@
-import 'package:flutter/widgets.dart';
-import 'presenter.dart';
+part of '../hermep.dart';
 
-/// the view interface to call all view logic
-@Deprecated(
-  'HermepView is not used by Hermep. '
-  'Declare your own view mixin instead. Will be removed in 2.0.0.',
-)
-abstract class HermepView {}
+/// The view of a page: the [State] of your [StatefulWidget].
+///
+/// `M` is the model type, `P` the presenter type and `W` the widget type.
+abstract class HermepPage<
+    M extends HermepModel,
+    P extends HermepPresenter<M, Object?>,
+    W extends StatefulWidget> extends State<W> {
+  /// The presenter, created by [createPresenter].
+  late final P presenter;
 
-/// create an MVP (Model-View-Presenter) pattern page
-abstract class HermepPage<M, P, W extends StatefulWidget> extends State<W> {
-  /// contain all animation controllers mapped with
-  /// the value notifier associated to launch/stop the animation
-  late Map<ValueNotifier<bool>, AnimationController> animationControllers;
+  /// The page state, owned by the [presenter].
+  M get model => presenter.model;
 
-  /// presenter which contain all the logical method to present in the view
-  late P presenter;
+  final List<VoidCallback> _animationDisposers = [];
 
-  /// model which contains all data related to your view
-  /// (named `viewModel` for historical reasons, it is the MVP model)
-  late M viewModel;
+  /// Creates the presenter of this page, usually passing `this` as its view.
+  P createPresenter();
 
-  /// create your presenter inside this method
-  HermepPresenter createPresenter();
-
-  /// create all your animations here and assign them to ```animationControllers```
+  /// Called once after the presenter is initialized: register your
+  /// animations here with [registerAnimation].
   void createAnimations() {}
 
-  /// called after the first frame of the view was rendered,
-  /// only if the page is still mounted at that time
+  /// Called after the first frame of the page was rendered, only if the page
+  /// is still mounted at that time.
   void afterViewInit() {}
 
   @override
-  void dispose() {
-    _disposePage();
-    super.dispose();
-  }
-
-  @override
+  @mustCallSuper
   void initState() {
     super.initState();
-    _initPage(createPresenter());
+    presenter = createPresenter().._page = this;
+    presenter.init();
     createAnimations();
-    _initAnimations();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         afterViewInit();
@@ -50,56 +40,57 @@ abstract class HermepPage<M, P, W extends StatefulWidget> extends State<W> {
     });
   }
 
-  /// page initializer which creates & assigns the model & presenter
-  void _initPage(HermepPresenter presenter) {
-    presenter.init();
-    viewModel = presenter.viewModel;
-    this.presenter = presenter as P;
-    animationControllers = {};
+  @override
+  @mustCallSuper
+  void dispose() {
+    for (final disposeAnimation in _animationDisposers) {
+      disposeAnimation();
+    }
+    presenter
+      ..dispose()
+      .._page = null;
+    super.dispose();
   }
 
-  /// init all the animation controllers
-  void _initAnimations() {
-    animationControllers.forEach((notifier, animation) {
-      notifier.addListener(() {
-        if (notifier.value) {
-          animation.forward();
-        } else {
-          animation.reverse();
-        }
-      });
-    });
-  }
-
-  /// called when page has been disposed
-  /// all animation controllers was disposed
-  void _disposePage() {
-    (presenter as HermepPresenter).dispose();
-    disposeAnimationController();
-  }
-
-  /// dispose all animation controllers and the value notifiers
-  /// registered with them in ```animationControllers```
-  void disposeAnimationController() {
-    animationControllers.forEach((notifier, animation) {
-      notifier.dispose();
-      animation.stop();
-      animation.dispose();
-    });
-    animationControllers = {};
-  }
-
-  /// refresh the page view (calls `setState`) if the widget is mounted.
+  /// Runs [fn] then rebuilds the page, like [setState].
   ///
-  /// The view is never refreshed when the widget is not mounted.
-  /// Pass `force: false` to skip the refresh; `force: true` or `null`
-  /// (default) both refresh the view.
-  /// `fn` is passed to `setState` and runs before the rebuild.
-  void refreshView({bool? force, void Function()? fn}) {
-    if (!mounted || (force != null && !force)) {
-      return;
+  /// When the page is not mounted, [fn] still runs but nothing is rebuilt.
+  void refreshView([VoidCallback? fn]) {
+    if (mounted) {
+      setState(fn ?? _noop);
+    } else {
+      fn?.call();
+    }
+  }
+
+  /// Plays [controller] forward when [trigger] becomes `true` and in reverse
+  /// when it becomes `false`, then returns [controller].
+  ///
+  /// The controller starts completed if [trigger] is already `true`.
+  /// Hermep disposes the controller with the page; the trigger belongs to
+  /// whoever created it (usually the presenter, which disposes it).
+  AnimationController registerAnimation(
+    ValueListenable<bool> trigger,
+    AnimationController controller,
+  ) {
+    void onTriggerChanged() {
+      if (trigger.value) {
+        controller.forward();
+      } else {
+        controller.reverse();
+      }
     }
 
-    setState(fn ?? () {});
+    if (trigger.value) {
+      controller.value = controller.upperBound;
+    }
+    trigger.addListener(onTriggerChanged);
+    _animationDisposers.add(() {
+      trigger.removeListener(onTriggerChanged);
+      controller.dispose();
+    });
+    return controller;
   }
+
+  static void _noop() {}
 }
