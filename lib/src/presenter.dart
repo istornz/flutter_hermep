@@ -7,7 +7,7 @@ mixin HermepPresenter<M, I> {
   late M viewModel;
   late I viewInterface;
 
-  get _hermepViewInterface => (this.viewInterface as HermepPage);
+  HermepPage get _hermepViewInterface => (this.viewInterface as HermepPage);
 
   /// initialize data
   void init();
