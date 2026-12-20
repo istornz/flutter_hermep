@@ -17,7 +17,8 @@ abstract class HermepPresenter<M extends HermepModel, V> {
   final M model;
 
   /// The page this presenter is attached to, set by [HermepPage].
-  HermepPage<M, HermepPresenter<M, Object?>, StatefulWidget>? _page;
+  HermepPage<HermepModel, HermepPresenter<HermepModel, Object?>,
+      StatefulWidget>? _page;
 
   /// Called once when the page is created, before its first build.
   void init() {}

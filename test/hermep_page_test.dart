@@ -58,5 +58,38 @@ void main() {
 
       expect(find.text('Three!'), findsOneWidget);
     });
+
+    testWidgets('accepts a presenter using a model subtype', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const _BasePage());
+
+      expect(tester.takeException(), isNull);
+      final _BasePageState state = tester.state(find.byType(_BasePage));
+      expect(state.presenter.mounted, isTrue);
+    });
   });
+}
+
+class _BaseModel with HermepModel {}
+
+class _SubModel extends _BaseModel {}
+
+class _SubPresenter extends HermepPresenter<_SubModel, Object?> {
+  _SubPresenter() : super(null, _SubModel());
+}
+
+class _BasePage extends StatefulWidget {
+  const _BasePage();
+
+  @override
+  State<_BasePage> createState() => _BasePageState();
+}
+
+class _BasePageState extends HermepPage<_BaseModel, _SubPresenter, _BasePage> {
+  @override
+  _SubPresenter createPresenter() => _SubPresenter();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
 }
