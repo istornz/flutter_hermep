@@ -1,6 +1,6 @@
 name: hermep
 description: Lightweight MVP (Model-View-Presenter) state management library for Flutter which splits each page into a view, a presenter and a model, with full access to the widget state.
-version: 1.2.7+1
+version: 1.2.8
 homepage: https://dimitridessus.fr
 repository: https://github.com/istornz/flutter_hermep
 issue_tracker: https://github.com/istornz/flutter_hermep/issues
