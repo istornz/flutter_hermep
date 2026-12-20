@@ -1,3 +1,42 @@
+## 2.0.0
+
+Hermep 2.0 keeps the same page / presenter / model structure with less boilerplate, static types everywhere and presenters testable without a widget.
+
+### Breaking changes
+
+- `HermepPresenter` is now an abstract class: `extends` it and pass the view & model to its constructor. `view` and `model` are `final`.
+- `viewModel` is renamed `model`, `viewInterface` is renamed `view`.
+- `createPresenter()` returns your presenter type (no more casts).
+- `HermepPage<M, P, W>` type parameters are bounded (`M extends HermepModel`, `P extends HermepPresenter<M, Object?>`).
+- `refreshView([fn])`: the `force` parameter is removed and `fn` is now positional. `fn` always runs; the page rebuilds only if mounted.
+- Animations: `animationControllers` and `disposeAnimationController()` are replaced by `registerAnimation(trigger, controller)`. Hermep disposes the controllers but no longer the triggers: dispose them in the presenter.
+- `HermepView` is removed.
+
+### Features
+
+- Presenters can be unit tested with a fake view: without a page, `refreshView()` runs its callback, `mounted` is `false` and `context` throws a `StateError`.
+- `init()` and `dispose()` are optional in presenters.
+- `registerAnimation()` can be called at any time, accepts any `ValueListenable<bool>` and starts completed if the trigger is already `true`.
+- `initState()` and `dispose()` are `@mustCallSuper`.
+
+### Migration from 1.x
+
+| 1.x | 2.0 |
+| --- | --- |
+| `class P with HermepPresenter<M, V>` | `class P extends HermepPresenter<M, V>` |
+| Constructor setting `this.viewModel` & `this.viewInterface` | `P(V view) : super(view, M());` |
+| `viewModel` | `model` |
+| `viewInterface` | `view` |
+| Empty `init()` / `dispose()` overrides | Delete them |
+| `HermepPresenter createPresenter()` | `P createPresenter()` |
+| `refreshView(force: false)` | Remove the call |
+| `refreshView(fn: f)` | `refreshView(f)` |
+| `animationControllers = {notifier: controller}` | `registerAnimation(notifier, controller)` |
+| `..addListener(() => refreshView())` on animations | `AnimatedBuilder` in `build()` |
+| Animation `ValueNotifier`s disposed by Hermep | Dispose them in the presenter's `dispose()` |
+| `disposeAnimationController()` | Remove the call |
+| `HermepView` | Declare your own view mixin |
+
 ## 1.2.8
 
 - Fix `afterViewInit()` being called on a page disposed before its first frame.
