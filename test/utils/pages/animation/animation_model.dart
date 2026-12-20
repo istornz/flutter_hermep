@@ -1,10 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:hermep/hermep.dart';
 
 class AnimationModel with HermepModel {
-  late int counter;
-  late ValueNotifier<bool> triggerAnimation1;
-  late Animation<double> animation;
-
-  AnimationModel();
+  int counter = 0;
+  final ValueNotifier<bool> isBig = ValueNotifier(false);
 }

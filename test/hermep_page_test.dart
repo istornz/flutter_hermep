@@ -10,55 +10,53 @@ void main() {
   late SimplePresenter presenter;
   late SimpleModel model;
 
-  group('Hermep page test', () {
-    void getHermepState(WidgetTester tester) {
-      final HermepPage<SimpleModel, SimplePresenter, StatefulWidget> state =
-          tester.state(find.byType(SimplePage));
-      presenter = state.presenter;
-      model = state.viewModel;
-    }
+  Future<void> pumpPage(WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SimplePage()));
+    await tester.pumpAndSettle();
 
-    Future beforeEach(
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SimplePage(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      getHermepState(tester);
-    }
+    final HermepPage<SimpleModel, SimplePresenter, StatefulWidget> state =
+        tester.state(find.byType(SimplePage));
+    presenter = state.presenter;
+    model = state.model;
+  }
 
-    testWidgets('should display correct page', (WidgetTester tester) async {
-      await beforeEach(tester);
+  group('Hermep page', () {
+    testWidgets('displays the model', (WidgetTester tester) async {
+      await pumpPage(tester);
 
       expect(find.text('Simple'), findsOneWidget);
-      expect(find.text('You have pushed the button this many times:'),
-          findsOneWidget);
-      expect(find.byKey(ValueKey('Increment_Button')), findsOneWidget);
+      expect(find.text('0'), findsOneWidget);
+      expect(find.byKey(const ValueKey('Increment_Button')), findsOneWidget);
     });
 
-    testWidgets('should increment counter on button tap',
-        (WidgetTester tester) async {
-      await beforeEach(tester);
+    testWidgets('updates the model from the UI and the presenter', (
+      WidgetTester tester,
+    ) async {
+      await pumpPage(tester);
+      final incrementButton = find.byKey(const ValueKey('Increment_Button'));
 
-      expect(model.counter, 0);
-
-      final incrementButton = find.byKey(ValueKey('Increment_Button'));
       await tester.tap(incrementButton);
-      await tester.pumpAndSettle();
-
+      await tester.pump();
       expect(model.counter, 1);
-
-      await tester.tap(incrementButton);
-      await tester.pumpAndSettle();
-
-      expect(model.counter, 2);
+      expect(find.text('1'), findsOneWidget);
 
       presenter.onPlusTap();
+      await tester.pump();
+      expect(model.counter, 2);
+      expect(find.text('2'), findsOneWidget);
+    });
 
-      expect(model.counter, 3);
+    testWidgets('presenter calls the view interface', (
+      WidgetTester tester,
+    ) async {
+      await pumpPage(tester);
+
+      for (var i = 0; i < 3; i++) {
+        presenter.onPlusTap();
+      }
+      await tester.pump();
+
+      expect(find.text('Three!'), findsOneWidget);
     });
   });
 }

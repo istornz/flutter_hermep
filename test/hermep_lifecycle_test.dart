@@ -13,28 +13,44 @@ void main() {
       tester.state<LifecyclePageState>(find.byType(LifecyclePage));
 
   group('Hermep page lifecycle', () {
-    testWidgets('calls init once and afterViewInit after the first frame', (
+    testWidgets('runs init, createAnimations and afterViewInit once', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(LifecyclePage(recorder: recorder));
 
       expect(recorder.initCount, 1);
+      expect(recorder.createAnimationsCount, 1);
       expect(recorder.afterViewInitCount, 1);
 
       pageState(tester).refreshView();
       await tester.pump();
 
       expect(recorder.initCount, 1);
+      expect(recorder.createAnimationsCount, 1);
       expect(recorder.afterViewInitCount, 1);
     });
 
-    testWidgets('disposes the presenter when the page is removed', (
+    testWidgets('attaches the presenter to the page', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(LifecyclePage(recorder: recorder));
+      final state = pageState(tester);
+
+      expect(state.presenter.mounted, isTrue);
+      expect(state.presenter.context, state.context);
+    });
+
+    testWidgets('disposes and detaches the presenter with the page', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(LifecyclePage(recorder: recorder));
+      final presenter = pageState(tester).presenter;
+
       await tester.pumpWidget(const SizedBox());
 
       expect(recorder.presenterDisposeCount, 1);
+      expect(presenter.mounted, isFalse);
+      expect(() => presenter.context, throwsStateError);
     });
 
     testWidgets(
@@ -70,57 +86,30 @@ void main() {
   });
 
   group('refreshView', () {
-    testWidgets('rebuilds the page and runs fn before the rebuild', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('runs fn then rebuilds the page', (WidgetTester tester) async {
       await tester.pumpWidget(LifecyclePage(recorder: recorder));
       final presenter = pageState(tester).presenter;
       final buildsBefore = recorder.buildCount;
 
-      presenter.refreshView(fn: () => presenter.viewModel.label = 'updated');
+      presenter.refreshView(() => presenter.model.label = 'updated');
       await tester.pump();
 
       expect(recorder.buildCount, buildsBefore + 1);
       expect(find.text('updated'), findsOneWidget);
     });
 
-    testWidgets('force: true rebuilds like the default', (
+    testWidgets('only runs fn once the page is unmounted', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(LifecyclePage(recorder: recorder));
-      final buildsBefore = recorder.buildCount;
-
-      pageState(tester).presenter.refreshView(force: true);
-      await tester.pump();
-
-      expect(recorder.buildCount, buildsBefore + 1);
-    });
-
-    testWidgets('force: false skips the rebuild and fn', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(LifecyclePage(recorder: recorder));
-      final presenter = pageState(tester).presenter;
-      final buildsBefore = recorder.buildCount;
-      var fnCalled = false;
-
-      presenter.refreshView(force: false, fn: () => fnCalled = true);
-      await tester.pump();
-
-      expect(recorder.buildCount, buildsBefore);
-      expect(fnCalled, isFalse);
-    });
-
-    testWidgets('is a no-op once the page is unmounted', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(LifecyclePage(recorder: recorder));
-      final presenter = pageState(tester).presenter;
+      final state = pageState(tester);
       await tester.pumpWidget(const SizedBox());
+      var calls = 0;
 
-      expect(presenter.mounted, isFalse);
-      expect(() => presenter.refreshView(), returnsNormally);
-      expect(() => presenter.refreshView(force: true), returnsNormally);
+      state.refreshView(() => calls++);
+      state.presenter.refreshView(() => calls++);
+
+      expect(calls, 2);
     });
   });
 }

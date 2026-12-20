@@ -1,12 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hermep/hermep.dart';
 
-import 'animation_presenter.dart';
 import 'animation_model.dart';
+import 'animation_presenter.dart';
 
-mixin AnimationView {
-  void incrementCounter();
-}
+mixin AnimationView {}
 
 class AnimationPage extends StatefulWidget {
   const AnimationPage({super.key});
@@ -17,65 +15,45 @@ class AnimationPage extends StatefulWidget {
 
 class _AnimationPageState
     extends HermepPage<AnimationModel, AnimationPresenter, AnimationPage>
-    with AnimationView, TickerProviderStateMixin {
-  @override
-  HermepPresenter createPresenter() => AnimationPresenter(this);
+    with AnimationView, SingleTickerProviderStateMixin {
+  late final Animation<double> _size;
 
   @override
-  void afterViewInit() {}
+  AnimationPresenter createPresenter() => AnimationPresenter(this);
+
+  @override
+  void createAnimations() {
+    final controller = registerAnimation(
+      model.isBig,
+      AnimationController(duration: const Duration(seconds: 2), vsync: this),
+    );
+    _size = Tween<double>(begin: 50, end: 300).animate(controller);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Test'),
-      ),
+      appBar: AppBar(title: const Text('Animation')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text(
-              'You have pushed the button this many times:',
+            AnimatedBuilder(
+              animation: _size,
+              builder: (context, child) => SizedBox.square(
+                dimension: _size.value,
+                child: child,
+              ),
+              child: const FlutterLogo(),
             ),
-            Container(
-              margin: EdgeInsets.symmetric(vertical: 10),
-              height: viewModel.animation.value,
-              width: viewModel.animation.value,
-              child: FlutterLogo(),
-            ),
-            Text(
-              viewModel.counter.toString(),
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text('${model.counter}'),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: presenter.onPlusTap,
-        tooltip: 'Increment',
-        child: Icon(Icons.add),
-      ), // This trailing comma makes auto-formatting nicer for build methods.
+        child: const Icon(Icons.add),
+      ),
     );
-  }
-
-  @override
-  void incrementCounter() {
-    viewModel.counter++;
-  }
-
-  @override
-  void createAnimations() {
-    animationControllers = {
-      viewModel.triggerAnimation1: AnimationController(
-        duration: const Duration(seconds: 2),
-        vsync: this,
-      )
-    };
-
-    viewModel.animation = Tween<double>(
-      begin: 50,
-      end: 300,
-    ).animate(animationControllers.values.first)
-      ..addListener(() => refreshView());
   }
 }
