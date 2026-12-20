@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:hermep/hermep.dart';
 
 import 'animation.dart';
-import 'animation_viewmodel.dart';
+import 'animation_model.dart';
 
 class AnimationPresenter with HermepPresenter<AnimationModel, AnimationView> {
   AnimationPresenter(
     AnimationView viewInterface,
   ) {
-    this.viewModel = AnimationModel();
+    viewModel = AnimationModel();
     this.viewInterface = viewInterface;
   }
 
@@ -17,14 +17,13 @@ class AnimationPresenter with HermepPresenter<AnimationModel, AnimationView> {
 
   @override
   void init() {
-    this.viewModel.triggerAnimation1 = new ValueNotifier(false);
-    this.viewModel.counter = 0;
+    viewModel.triggerAnimation1 = ValueNotifier(false);
+    viewModel.counter = 0;
   }
 
-  onPlusTap() {
-    this.viewInterface.incrementCounter();
-    this.refreshView();
-    this.viewModel.triggerAnimation1.value =
-        !this.viewModel.triggerAnimation1.value;
+  void onPlusTap() {
+    viewInterface.incrementCounter();
+    refreshView();
+    viewModel.triggerAnimation1.value = !viewModel.triggerAnimation1.value;
   }
 }

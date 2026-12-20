@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:hermep/hermep.dart';
 
 import 'animation_presenter.dart';
-import 'animation_viewmodel.dart';
+import 'animation_model.dart';
 
 mixin AnimationView {
   void incrementCounter();
 }
 
 class AnimationPage extends StatefulWidget {
-  AnimationPage({Key? key}) : super(key: key);
+  const AnimationPage({super.key});
 
   @override
-  _AnimationPageState createState() => _AnimationPageState();
+  State<AnimationPage> createState() => _AnimationPageState();
 }
 
 class _AnimationPageState
@@ -28,7 +28,7 @@ class _AnimationPageState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Test'),
+        title: Text('Animation'),
       ),
       body: Center(
         child: Column(
@@ -39,19 +39,19 @@ class _AnimationPageState
             ),
             Container(
               margin: EdgeInsets.symmetric(vertical: 10),
-              height: this.viewModel.animation.value,
-              width: this.viewModel.animation.value,
+              height: viewModel.animation.value,
+              width: viewModel.animation.value,
               child: FlutterLogo(),
             ),
             Text(
-              this.viewModel.counter.toString(),
+              viewModel.counter.toString(),
               style: Theme.of(context).textTheme.headlineMedium,
             ),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: this.presenter.onPlusTap,
+        onPressed: presenter.onPlusTap,
         tooltip: 'Increment',
         child: Icon(Icons.add),
       ),
@@ -60,22 +60,22 @@ class _AnimationPageState
 
   @override
   void incrementCounter() {
-    this.viewModel.counter++;
+    viewModel.counter++;
   }
 
   @override
   void createAnimations() {
-    this.animationControllers = {
-      this.viewModel.triggerAnimation1: AnimationController(
+    animationControllers = {
+      viewModel.triggerAnimation1: AnimationController(
         duration: const Duration(seconds: 10),
         vsync: this,
       )
     };
 
-    this.viewModel.animation = Tween<double>(
+    viewModel.animation = Tween<double>(
       begin: 50,
       end: 300,
-    ).animate(this.animationControllers.values.first)
-      ..addListener(() => this.refreshView());
+    ).animate(animationControllers.values.first)
+      ..addListener(() => refreshView());
   }
 }

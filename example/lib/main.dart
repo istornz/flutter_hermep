@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:hermep/hermep.dart';
 
-void main() => runApp(MyApp());
+import 'animation/animation.dart';
+
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Hermep Demo',
-      theme: ThemeData(
-        primarySwatch: Colors.deepPurple,
-      ),
+      theme: ThemeData(colorSchemeSeed: Colors.deepPurple),
       home: HomePage(),
     );
   }
@@ -26,7 +28,7 @@ class HomePresenter with HermepPresenter<HomeModel, HomeView> {
   HomePresenter(
     HomeView viewInterface,
   ) {
-    this.viewModel = HomeModel();
+    viewModel = HomeModel();
     this.viewInterface = viewInterface;
   }
 
@@ -35,26 +37,31 @@ class HomePresenter with HermepPresenter<HomeModel, HomeView> {
 
   @override
   void init() {
-    this.viewModel.counter = 0;
+    viewModel.counter = 0;
   }
 
-  onPlusTap() {
-    this.viewInterface.incrementCounter();
-    this.refreshView();
+  void onPlusTap() {
+    viewInterface.incrementCounter();
+    refreshView();
+  }
+
+  void onAnimationTap() {
+    viewInterface.openAnimationPage();
   }
 }
 
 /* PAGE VIEW */
 mixin HomeView {
   void incrementCounter();
+  void openAnimationPage();
 }
 
 /* PAGE */
 class HomePage extends StatefulWidget {
-  HomePage({Key? key}) : super(key: key);
+  const HomePage({super.key});
 
   @override
-  _HomePageState createState() => _HomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends HermepPage<HomeModel, HomePresenter, HomePage>
@@ -66,7 +73,7 @@ class _HomePageState extends HermepPage<HomeModel, HomePresenter, HomePage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Test'),
+        title: Text('Hermep'),
       ),
       body: Center(
         child: Column(
@@ -76,14 +83,20 @@ class _HomePageState extends HermepPage<HomeModel, HomePresenter, HomePage>
               'You have pushed the button this many times:',
             ),
             Text(
-              this.viewModel.counter.toString(),
+              viewModel.counter.toString(),
               style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton(
+              key: const ValueKey('Animation_Button'),
+              onPressed: presenter.onAnimationTap,
+              child: const Text('Open animation example'),
             ),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: this.presenter.onPlusTap,
+        onPressed: presenter.onPlusTap,
         tooltip: 'Increment',
         child: Icon(Icons.add),
       ),
@@ -92,7 +105,13 @@ class _HomePageState extends HermepPage<HomeModel, HomePresenter, HomePage>
 
   @override
   void incrementCounter() {
-    this.viewModel.counter++;
-    this.refreshView();
+    viewModel.counter++;
+  }
+
+  @override
+  void openAnimationPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const AnimationPage()),
+    );
   }
 }

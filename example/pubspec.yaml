@@ -1,5 +1,5 @@
 name: example
-description: A new Flutter project.
+description: Example app for the Hermep MVP state management library.
 
 # The following line prevents the package from being accidentally published to
 # pub.dev using `pub publish`. This is preferred for private packages.
@@ -33,6 +33,7 @@ dependencies:
   cupertino_icons: ^2.0.0
 
 dev_dependencies:
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
 
