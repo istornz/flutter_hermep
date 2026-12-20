@@ -24,11 +24,13 @@ An **MVP** (Model-View-Presenter) state management library which gives you **ful
 
 Hermep provides a way to create an **MVP** page structure and gives you **full access** to the widget state. Coding & testing will be easier 😇
 
-- **Model**: a plain data container holding the page state (exposed as `viewModel`).
+- **Model**: a plain data container holding the page state.
 - **View**: your page `State`, which renders the model and implements a view interface (navigation, dialogs, snackbars...).
 - **Presenter**: the business logic. It updates the model, calls `refreshView()` and talks to the view through its interface.
 
-To summarize It's just a **very simple wrapper** to split your code logic 😎
+To summarize it's just a **very simple wrapper** to split your code logic 😎
+
+> Upgrading from 1.x? Follow the [migration guide](https://github.com/istornz/flutter_hermep/blob/master/CHANGELOG.md#200).
 
 ## 👻 Getting started
 
@@ -36,125 +38,151 @@ To summarize It's just a **very simple wrapper** to split your code logic 😎
 
 ```dart
 class YourClassModel with HermepModel {
-  late int counter;
+  int counter = 0;
 }
 ```
 
 - Create the **presenter** file `<your_class>_presenter.dart`.
 
 ```dart
-class YourClassPresenter with HermepPresenter<YourClassModel, YourClassView> {
-  YourClassPresenter(
-    YourClassView viewInterface,
-  ) {
-    this.viewModel = YourClassModel();
-    this.viewInterface = viewInterface;
+class YourClassPresenter extends HermepPresenter<YourClassModel, YourClassView> {
+  YourClassPresenter(YourClassView view) : super(view, YourClassModel());
+
+  void onPlusTap() {
+    model.counter++;
+    refreshView();
+
+    if (model.counter == 10) {
+      view.showMessage('Well done!');
+    }
   }
-
-  @override
-  void dispose() { }
-
-  @override
-  void init() { }
 }
 ```
 
 - Create the **page** file `<your_class>.dart`.
 
 ```dart
-mixin YourClassView {}
-
-class YourClassPage extends StatefulWidget {
-  YourClassPage({Key? key}) : super(key: key);
-
-  @override
-  _YourClassPageState createState() => _YourClassPageState();
+mixin YourClassView {
+  void showMessage(String message);
 }
 
-class _YourClassPageState extends HermepPage<YourClassModel, YourClassPresenter, YourClassPage> with YourClassView {
-  @override
-  void createAnimations() { }
+class YourClassPage extends StatefulWidget {
+  const YourClassPage({super.key});
 
   @override
-  void afterViewInit() { }
+  State<YourClassPage> createState() => _YourClassPageState();
+}
 
+class _YourClassPageState
+    extends HermepPage<YourClassModel, YourClassPresenter, YourClassPage>
+    with YourClassView {
   @override
-  HermepPresenter createPresenter() => YourClassPresenter(this);
+  YourClassPresenter createPresenter() => YourClassPresenter(this);
 
   @override
   Widget build(BuildContext context) {
-    return Text('Your Page');
+    return TextButton(
+      onPressed: presenter.onPlusTap,
+      child: Text('${model.counter}'),
+    );
+  }
+
+  @override
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 }
 ```
+
+## 🔄 Lifecycle
+
+| Member | Where | When |
+| --- | --- | --- |
+| `init()` | presenter | Once, when the page is created (before the first build). |
+| `createAnimations()` | page | Once, right after `init()`. |
+| `afterViewInit()` | page | Once, after the first frame (skipped if the page was already disposed). |
+| `dispose()` | presenter | Once, when the page is disposed. |
+| `refreshView([fn])` | both | Runs `fn`, then rebuilds the page if it is mounted. |
+
+`init()` runs during `initState`: read inherited widgets (`Theme.of`, `MediaQuery.of`...) in `afterViewInit()` or `build()` instead. The page is a regular `State`, so you can still override `didUpdateWidget` or `didChangeDependencies` (call `super`) and forward what you need to the presenter.
 
 ## 💫 Animations
 
 Yes you can use **animations** with Hermep and it's very easy !
 
-- In your `model.dart` file, create the **animation** & **value notifier** (used to trigger animation)
+- In your **model**, add a `ValueNotifier<bool>` used to trigger the animation.
 
 ```dart
 class YourClassModel with HermepModel {
-  late ValueNotifier<bool> triggerAnimation;
-  late Animation<double> animation;
-
-  YourClassModel();
+  final ValueNotifier<bool> isBig = ValueNotifier(false);
 }
 ```
 
-- In your `presenter.dart` file, init the animation **value notifier**.
+- In your **page** (with a `TickerProviderStateMixin`), register the controller in `createAnimations()`. Hermep plays it forward when the trigger becomes `true`, in reverse when it becomes `false`, and disposes it with the page.
 
 ```dart
-// [...]
-@override
-void init() {
-  this.viewModel.triggerAnimation = new ValueNotifier(false);
-}
-// [...]
-```
+late final Animation<double> size;
 
-- In your page, override the `createAnimations()` method to init the animation controller & assign animation tween.
-
-```dart
-// [...]
 @override
 void createAnimations() {
-  this.animationControllers = {
-    this.viewModel.triggerAnimation: AnimationController(
-      duration: const Duration(seconds: 2),
-      vsync: this,
-    )
-  };
-
-  this.viewModel.animation = Tween<double>(
-    begin: 50,
-    end: 300,
-  ).animate(this.animationControllers.values.first)
-    ..addListener(() => this.refreshView());
+  final controller = registerAnimation(
+    model.isBig,
+    AnimationController(duration: const Duration(seconds: 1), vsync: this),
+  );
+  size = Tween<double>(begin: 50, end: 300).animate(controller);
 }
-// [..]
+
+// In build(), only rebuild what moves:
+AnimatedBuilder(
+  animation: size,
+  builder: (context, child) => SizedBox.square(dimension: size.value, child: child),
+  child: const FlutterLogo(),
+)
 ```
 
-- To trigger `on` or `off` your animation, just **set the value notifier** in your presenter 🎉.
+- In your **presenter**, just **set the value notifier** 🎉, and dispose it since the presenter owns the model.
 
 ```dart
-// launch the animation
-this.viewModel.triggerAnimation.value = true;
+void onToggleTap() => model.isBig.value = !model.isBig.value;
 
-// stop the animation
-this.viewModel.triggerAnimation.value = false;
+@override
+void dispose() => model.isBig.dispose();
 ```
 
 ## ✅ Testing
 
-Hermep can be **fully tested** by getting the **presenter** & **model** instances directly from your tests. This can be achieved with only _3 lines_ of code 😎.
+**Presenter unit tests**: give the presenter a fake view, no widget needed. `refreshView()` still runs its callback, `mounted` is `false` and `context` throws.
+
+```dart
+class FakeYourClassView with YourClassView {
+  final messages = <String>[];
+
+  @override
+  void showMessage(String message) => messages.add(message);
+}
+
+test('shows a message at 10', () {
+  final view = FakeYourClassView();
+  final presenter = YourClassPresenter(view)..init();
+
+  for (var i = 0; i < 10; i++) {
+    presenter.onPlusTap();
+  }
+
+  expect(presenter.model.counter, 10);
+  expect(view.messages, ['Well done!']);
+});
+```
+
+**Widget tests**: get the **presenter** & **model** instances directly from the page.
 
 ```dart
 final HermepPage<YourClassModel, YourClassPresenter, StatefulWidget> state =
     tester.state(find.byType(YourClassPage));
 final YourClassPresenter presenter = state.presenter;
-final YourClassModel model = state.viewModel;
+final YourClassModel model = state.model;
 ```
 
 Your page state class is private, so read it through `HermepPage`: give your model & presenter types, and `StatefulWidget` as the last type. Everything stays statically typed, no `dynamic` needed.
