@@ -1,3 +1,16 @@
+## 1.2.8
+
+- Fix `afterViewInit()` being called on a page disposed before its first frame.
+- Clarify `refreshView()` documentation (`force: false` skips the refresh).
+- Deprecate unused `HermepView` (will be removed in 2.0.0).
+- Enable `flutter_lints` and fix all lints in the package, tests and example.
+- Add tests for the page lifecycle, `refreshView()`, animations and disposal.
+- Add a GitHub Actions CI (format, analyze, test, publish dry-run).
+- Exclude repository-only files from the published package (`.pubignore`).
+- Align the Flutter SDK constraint with Dart 3 (`>=3.10.0`), add topics & issue tracker, point to the `flutter_hermep` repository.
+- Docs: describe Hermep as MVP (Model-View-Presenter) instead of MVVM / MVC, and explain that `viewModel` holds the MVP model.
+- Example: open the animation page from the home page, use `colorSchemeSeed`, add tests.
+
 ## 1.2.7+1
 
 - Fix static analysis lint (missing type annotation in `HermepPresenter`).
