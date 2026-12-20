@@ -1,0 +1,31 @@
+# When this file exists, pub ignores the root .gitignore: its rules are repeated here.
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+.idea/
+*.iml
+*.ipr
+*.iws
+**/doc/api/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Repository-only files, not needed by package users.
+# images/hermep.webp stays: it is the pubspec screenshot.
+medias/
+images/koby.webp
+images/radion.webp
+example/android/
+example/ios/
+example/web/
