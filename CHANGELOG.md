@@ -1,4 +1,4 @@
-## 2.0.0-beta.1
+## 2.0.0
 
 Hermep 2.0 keeps the same page / presenter / model structure with less boilerplate, static types everywhere and presenters testable without a widget.
 
