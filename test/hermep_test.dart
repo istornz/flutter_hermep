@@ -10,7 +10,7 @@ class SimpleViewTest with SimpleView {
 
 void main() {
   test('should init model', () {
-    SimpleView simpleView = new SimpleViewTest();
+    SimpleView simpleView = SimpleViewTest();
     SimplePresenter simplePresenter = SimplePresenter(simpleView);
     simplePresenter.init();
     expect(simplePresenter.viewModel.counter, 0);

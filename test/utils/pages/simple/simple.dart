@@ -11,10 +11,10 @@ mixin SimpleView {
 
 /* PAGE */
 class SimplePage extends StatefulWidget {
-  SimplePage({Key? key}) : super(key: key);
+  const SimplePage({super.key});
 
   @override
-  _SimplePageState createState() => _SimplePageState();
+  State<SimplePage> createState() => _SimplePageState();
 }
 
 class _SimplePageState
@@ -43,7 +43,7 @@ class _SimplePageState
               'You have pushed the button this many times:',
             ),
             Text(
-              this.viewModel.counter.toString(),
+              viewModel.counter.toString(),
               style: Theme.of(context).textTheme.headlineMedium,
             ),
           ],
@@ -51,7 +51,7 @@ class _SimplePageState
       ),
       floatingActionButton: FloatingActionButton(
         key: ValueKey('Increment_Button'),
-        onPressed: this.presenter.onPlusTap,
+        onPressed: presenter.onPlusTap,
         tooltip: 'Increment',
         child: Icon(Icons.add),
       ),
@@ -60,7 +60,7 @@ class _SimplePageState
 
   @override
   void incrementCounter() {
-    this.viewModel.counter++;
-    this.refreshView();
+    viewModel.counter++;
+    refreshView();
   }
 }

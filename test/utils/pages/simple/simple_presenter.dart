@@ -7,7 +7,7 @@ class SimplePresenter with HermepPresenter<SimpleModel, SimpleView> {
   SimplePresenter(
     SimpleView viewInterface,
   ) {
-    this.viewModel = SimpleModel();
+    viewModel = SimpleModel();
     this.viewInterface = viewInterface;
   }
 
@@ -16,11 +16,11 @@ class SimplePresenter with HermepPresenter<SimpleModel, SimpleView> {
 
   @override
   void init() {
-    this.viewModel.counter = 0;
+    viewModel.counter = 0;
   }
 
   void onPlusTap() {
-    this.viewInterface.incrementCounter();
-    this.refreshView();
+    viewInterface.incrementCounter();
+    refreshView();
   }
 }
