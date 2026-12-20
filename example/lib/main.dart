@@ -13,46 +13,30 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Hermep Demo',
       theme: ThemeData(colorSchemeSeed: Colors.deepPurple),
-      home: HomePage(),
+      home: const HomePage(),
     );
   }
 }
 
 /* MODEL */
 class HomeModel with HermepModel {
-  late int counter;
+  int counter = 0;
 }
 
 /* PRESENTER */
-class HomePresenter with HermepPresenter<HomeModel, HomeView> {
-  HomePresenter(
-    HomeView viewInterface,
-  ) {
-    viewModel = HomeModel();
-    this.viewInterface = viewInterface;
-  }
-
-  @override
-  void dispose() {}
-
-  @override
-  void init() {
-    viewModel.counter = 0;
-  }
+class HomePresenter extends HermepPresenter<HomeModel, HomeView> {
+  HomePresenter(HomeView view) : super(view, HomeModel());
 
   void onPlusTap() {
-    viewInterface.incrementCounter();
+    model.counter++;
     refreshView();
   }
 
-  void onAnimationTap() {
-    viewInterface.openAnimationPage();
-  }
+  void onAnimationTap() => view.openAnimationPage();
 }
 
-/* PAGE VIEW */
+/* VIEW INTERFACE */
 mixin HomeView {
-  void incrementCounter();
   void openAnimationPage();
 }
 
@@ -67,23 +51,19 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends HermepPage<HomeModel, HomePresenter, HomePage>
     with HomeView {
   @override
-  HermepPresenter createPresenter() => HomePresenter(this);
+  HomePresenter createPresenter() => HomePresenter(this);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Hermep'),
-      ),
+      appBar: AppBar(title: const Text('Hermep')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
+            const Text('You have pushed the button this many times:'),
             Text(
-              'You have pushed the button this many times:',
-            ),
-            Text(
-              viewModel.counter.toString(),
+              '${model.counter}',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 24),
@@ -98,14 +78,9 @@ class _HomePageState extends HermepPage<HomeModel, HomePresenter, HomePage>
       floatingActionButton: FloatingActionButton(
         onPressed: presenter.onPlusTap,
         tooltip: 'Increment',
-        child: Icon(Icons.add),
+        child: const Icon(Icons.add),
       ),
     );
-  }
-
-  @override
-  void incrementCounter() {
-    viewModel.counter++;
   }
 
   @override

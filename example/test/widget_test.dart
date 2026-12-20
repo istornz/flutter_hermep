@@ -15,7 +15,7 @@ void main() {
     expect(find.text('1'), findsOneWidget);
   });
 
-  testWidgets('animation page grows the logo on tap', (
+  testWidgets('animation page grows then shrinks the logo on tap', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
@@ -24,11 +24,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Animation'), findsOneWidget);
-    expect(tester.getSize(find.byType(FlutterLogo)), const Size(50, 50));
+    expect(tester.getRect(find.byType(FlutterLogo)).size, const Size(50, 50));
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.swap_vert));
     await tester.pumpAndSettle();
 
-    expect(tester.getSize(find.byType(FlutterLogo)), const Size(300, 300));
+    expect(tester.getRect(find.byType(FlutterLogo)).size, const Size(300, 300));
+
+    await tester.tap(find.byIcon(Icons.swap_vert));
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(find.byType(FlutterLogo)).size, const Size(50, 50));
   });
 }

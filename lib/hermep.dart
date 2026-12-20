@@ -3,6 +3,8 @@
 /// and a model ([HermepModel]).
 library;
 
-export 'src/model.dart';
-export 'src/page.dart';
-export 'src/presenter.dart';
+import 'package:flutter/widgets.dart';
+
+part 'src/model.dart';
+part 'src/page.dart';
+part 'src/presenter.dart';

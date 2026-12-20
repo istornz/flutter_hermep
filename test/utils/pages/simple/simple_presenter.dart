@@ -3,24 +3,15 @@ import 'package:hermep/hermep.dart';
 import 'simple.dart';
 import 'simple_model.dart';
 
-class SimplePresenter with HermepPresenter<SimpleModel, SimpleView> {
-  SimplePresenter(
-    SimpleView viewInterface,
-  ) {
-    viewModel = SimpleModel();
-    this.viewInterface = viewInterface;
-  }
-
-  @override
-  void dispose() {}
-
-  @override
-  void init() {
-    viewModel.counter = 0;
-  }
+class SimplePresenter extends HermepPresenter<SimpleModel, SimpleView> {
+  SimplePresenter(SimpleView view) : super(view, SimpleModel());
 
   void onPlusTap() {
-    viewInterface.incrementCounter();
+    model.counter++;
     refreshView();
+
+    if (model.counter == 3) {
+      view.showMessage('Three!');
+    }
   }
 }

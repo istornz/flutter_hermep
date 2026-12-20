@@ -1,31 +1,55 @@
-import 'package:flutter/widgets.dart';
+part of '../hermep.dart';
 
-import 'page.dart';
+/// Holds the logic of a page: updates the [model], refreshes the view and
+/// talks to it through its [view] interface.
+///
+/// `M` is the model type and `V` the view interface (usually a mixin
+/// implemented by the page state).
+abstract class HermepPresenter<M extends HermepModel, V> {
+  /// Creates a presenter for the given [view] and [model].
+  HermepPresenter(this.view, this.model);
 
-/// contain the data logic & present it to view
-mixin HermepPresenter<M, I> {
-  late M viewModel;
-  late I viewInterface;
+  /// The view interface, used to ask the page for view-only actions
+  /// (navigation, dialogs, snackbars...).
+  final V view;
 
-  HermepPage get _hermepViewInterface => (viewInterface as HermepPage);
+  /// The page state.
+  final M model;
 
-  /// initialize data
-  void init();
+  /// The page this presenter is attached to, set by [HermepPage].
+  HermepPage<HermepModel, HermepPresenter<HermepModel, Object?>,
+      StatefulWidget>? _page;
 
-  /// dispose the presenter
-  void dispose();
+  /// Called once when the page is created, before its first build.
+  void init() {}
 
-  /// get page context
-  BuildContext get context => _hermepViewInterface.context;
+  /// Called once when the page is disposed.
+  void dispose() {}
 
-  /// get page mounted
-  bool get mounted => _hermepViewInterface.mounted;
+  /// Whether the page is attached and mounted.
+  bool get mounted => _page?.mounted ?? false;
 
-  /// refresh the view, see [HermepPage.refreshView]
-  void refreshView({bool? force, void Function()? fn}) {
-    _hermepViewInterface.refreshView(
-      force: force,
-      fn: fn,
-    );
+  /// The page [BuildContext].
+  ///
+  /// Throws a [StateError] when the presenter is not attached to a page
+  /// (for example in a unit test with a mock view, or after dispose).
+  BuildContext get context {
+    final page = _page;
+    if (page == null) {
+      throw StateError('$runtimeType is not attached to a HermepPage.');
+    }
+    return page.context;
+  }
+
+  /// Runs [fn] then rebuilds the page if it is mounted.
+  ///
+  /// See [HermepPage.refreshView].
+  void refreshView([VoidCallback? fn]) {
+    final page = _page;
+    if (page == null) {
+      fn?.call();
+    } else {
+      page.refreshView(fn);
+    }
   }
 }

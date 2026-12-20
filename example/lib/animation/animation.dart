@@ -1,12 +1,11 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hermep/hermep.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'animation_presenter.dart';
 import 'animation_model.dart';
+import 'animation_presenter.dart';
 
-mixin AnimationView {
-  void incrementCounter();
-}
+mixin AnimationView {}
 
 class AnimationPage extends StatefulWidget {
   const AnimationPage({super.key});
@@ -17,65 +16,26 @@ class AnimationPage extends StatefulWidget {
 
 class _AnimationPageState
     extends HermepPage<AnimationModel, AnimationPresenter, AnimationPage>
-    with AnimationView, TickerProviderStateMixin {
+    with AnimationView {
   @override
-  HermepPresenter createPresenter() => AnimationPresenter(this);
-
-  @override
-  void afterViewInit() {}
+  AnimationPresenter createPresenter() => AnimationPresenter(this);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Animation'),
-      ),
+      appBar: AppBar(title: const Text('Animation')),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              'You have pushed the button this many times:',
-            ),
-            Container(
-              margin: EdgeInsets.symmetric(vertical: 10),
-              height: viewModel.animation.value,
-              width: viewModel.animation.value,
-              child: FlutterLogo(),
-            ),
-            Text(
-              viewModel.counter.toString(),
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
+        // flutter_animate plays the effect forward when `target` goes to 1
+        // and in reverse when it goes back to 0.
+        child: const FlutterLogo(size: 50)
+            .animate(target: model.isBig ? 1 : 0)
+            .scaleXY(end: 6, duration: 1.seconds, curve: Curves.easeInOut),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: presenter.onPlusTap,
-        tooltip: 'Increment',
-        child: Icon(Icons.add),
+        onPressed: presenter.onToggleTap,
+        tooltip: 'Toggle size',
+        child: const Icon(Icons.swap_vert),
       ),
     );
-  }
-
-  @override
-  void incrementCounter() {
-    viewModel.counter++;
-  }
-
-  @override
-  void createAnimations() {
-    animationControllers = {
-      viewModel.triggerAnimation1: AnimationController(
-        duration: const Duration(seconds: 10),
-        vsync: this,
-      )
-    };
-
-    viewModel.animation = Tween<double>(
-      begin: 50,
-      end: 300,
-    ).animate(animationControllers.values.first)
-      ..addListener(() => refreshView());
   }
 }

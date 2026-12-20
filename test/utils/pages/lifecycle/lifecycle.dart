@@ -10,23 +10,21 @@ class LifecycleRecorder {
 }
 
 class LifecycleModel with HermepModel {
-  late String label;
+  String label = 'initial';
 }
 
 mixin LifecycleView {}
 
-class LifecyclePresenter with HermepPresenter<LifecycleModel, LifecycleView> {
-  LifecyclePresenter(LifecycleView viewInterface, this.recorder) {
-    viewModel = LifecycleModel();
-    this.viewInterface = viewInterface;
-  }
+class LifecyclePresenter
+    extends HermepPresenter<LifecycleModel, LifecycleView> {
+  LifecyclePresenter(LifecycleView view, this.recorder)
+      : super(view, LifecycleModel());
 
   final LifecycleRecorder recorder;
 
   @override
   void init() {
     recorder.initCount++;
-    viewModel.label = 'initial';
   }
 
   @override
@@ -50,7 +48,7 @@ class LifecyclePageState
     extends HermepPage<LifecycleModel, LifecyclePresenter, LifecyclePage>
     with LifecycleView {
   @override
-  HermepPresenter createPresenter() =>
+  LifecyclePresenter createPresenter() =>
       LifecyclePresenter(this, widget.recorder);
 
   @override
@@ -61,6 +59,6 @@ class LifecyclePageState
   @override
   Widget build(BuildContext context) {
     widget.recorder.buildCount++;
-    return Text(viewModel.label, textDirection: TextDirection.ltr);
+    return Text(model.label, textDirection: TextDirection.ltr);
   }
 }

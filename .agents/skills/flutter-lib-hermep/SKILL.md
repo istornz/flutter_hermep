@@ -1,78 +1,71 @@
 ---
 name: flutter-lib-hermep
-description: "Use the Hermep MVP (Model-View-Presenter) state management library for Flutter. Use when: creating pages with MVP pattern, splitting view/presenter/model, managing animations with ValueNotifier, writing widget tests with presenter/model access, structuring Flutter pages with HermepPage/HermepPresenter/HermepModel."
+description: "Use the Hermep MVP (Model-View-Presenter) state management library for Flutter. Use when: creating pages with MVP pattern, splitting view/presenter/model, animating pages with flutter_animate, writing widget or presenter unit tests, structuring Flutter pages with HermepPage/HermepPresenter/HermepModel, migrating Hermep 1.x code to 2.0."
 ---
 
 # Hermep — Flutter MVP State Management Library
 
-Hermep is a lightweight MVP (Model-View-Presenter) state management library for Flutter that enforces a clean separation between **View** (page/widget), **Presenter** (business logic), and **Model** (data/state). It provides built-in animation management and full testability by exposing presenter and model instances.
+Hermep is a lightweight MVP (Model-View-Presenter) state management library for Flutter that enforces a clean separation between **View** (page/widget), **Presenter** (business logic), and **Model** (data/state). It does not manage animations (use `flutter_animate`) and keeps pages fully testable: presenters can be unit tested with a fake view, and pages expose their presenter and model to widget tests.
 
-- **Package**: `hermep` (pub.dev)
+- **Package**: `hermep` (pub.dev), version **2.x** (this skill documents 2.x; see "Migrating from 1.x" for older code)
 - **Dart SDK**: `>=3.0.3 <4.0.0`
 - **Flutter**: `>=3.10.0`
 - **Import**: `import 'package:hermep/hermep.dart';`
 
 ## Architecture Overview
 
-Hermep implements an MVP pattern with three core components. The presenter holds a reference to the view (through the view mixin) and refreshes it imperatively with `refreshView()`; there is no data binding.
-
-> **Naming note**: the model is exposed as a field named `viewModel` (on both the page and the presenter) for historical reasons. It is the MVP **Model**, a pure data container, not an MVVM ViewModel: keep all logic in the presenter.
+Hermep implements an MVP pattern with three core components. The presenter talks to the view through a view interface (a mixin implemented by the page) and refreshes it imperatively with `refreshView()`; there is no data binding.
 
 ```
 ┌──────────────────────────────────────────────────┐
-│                   HermepPage                     │
-│  (StatefulWidget State — the View layer)         │
+│          HermepPage<M, P, W> (the View)          │
+│  StatefulWidget State + view interface mixin     │
 │                                                  │
-│  - Extends HermepPage<M, P, W>                   │
-│  - Mixes in the View interface (mixin)           │
-│  - Implements build(), createPresenter()         │
-│  - Accesses this.viewModel and this.presenter    │
-│  - Manages animations via createAnimations()     │
-│  - Calls refreshView() to trigger setState       │
+│  - Implements build() and createPresenter()      │
+│  - Reads model and calls presenter methods       │
+│  - Implements view-only actions (navigation...)  │
 └────────────────┬─────────────────────────────────┘
-                 │ owns
+                 │ creates & attaches
 ┌────────────────▼─────────────────────────────────┐
-│               HermepPresenter<M, I>              │
-│  (Business logic layer)                          │
+│      HermepPresenter<M, V> (the Presenter)       │
+│  abstract class, extended by your presenter      │
 │                                                  │
-│  - Mixin with HermepPresenter<Model, ViewMixin>  │
-│  - Holds viewModel (M) and viewInterface (I)     │
-│  - Implements init() and dispose()               │
-│  - Calls refreshView() to update UI              │
-│  - Calls viewInterface methods for view actions  │
+│  - Holds final `view` (V) and `model` (M)        │
+│  - Optional init() and dispose()                 │
+│  - Updates the model, calls refreshView()        │
+│  - Calls view methods for view-only actions      │
 │  - Has access to context and mounted             │
 └────────────────┬─────────────────────────────────┘
                  │ owns
 ┌────────────────▼─────────────────────────────────┐
-│                 HermepModel                      │
-│  (Data/State layer)                              │
+│            HermepModel (the Model)               │
 │                                                  │
-│  - Mixin with HermepModel                        │
-│  - Holds all state fields (late properties)      │
+│  - Class mixing in HermepModel                   │
+│  - Holds all state fields (with initial values)  │
 │  - Pure data container — no logic                │
 └──────────────────────────────────────────────────┘
 ```
 
 ## Procedure — Creating a New Hermep Page
 
-Every Hermep page requires exactly **3 files** plus a **view mixin**:
+Every Hermep page needs a **model**, a **presenter**, and a **page** that also declares the **view mixin**.
 
 ### Step 1: Create the Model (`<name>_model.dart`)
 
-The model is a pure data container using the `HermepModel` mixin. Declare all state fields with `late`.
+The model is a pure data container using the `HermepModel` mixin. Give fields initial values (or `late` when they can only be set in the presenter's `init()`).
 
 ```dart
 import 'package:hermep/hermep.dart';
 
 class ExampleModel with HermepModel {
-  late int counter;
-  late String title;
+  int counter = 0;
+  String title = 'Example';
 }
 ```
 
-### Step 2: Create the View Mixin (`<name>.dart` or in the page file)
+### Step 2: Create the View Mixin (in the page file)
 
-The view mixin defines the contract between the presenter and the page. It declares methods the presenter can call on the view.
+The view mixin is the contract between the presenter and the page. It declares the view-only actions the presenter can ask for.
 
 ```dart
 mixin ExampleView {
@@ -80,19 +73,18 @@ mixin ExampleView {
 }
 ```
 
-The presenter receives the **page state itself** as its view interface (`ExamplePresenter(this)`). Hermep casts `viewInterface` to `HermepPage` internally, so never pass anything else in production code.
+The page passes itself as the view (`ExamplePresenter(this)`). In unit tests, pass a fake implementing the mixin instead.
 
 ### Step 3: Create the Presenter (`<name>_presenter.dart`)
 
-The presenter holds business logic using the `HermepPresenter<M, I>` mixin, where `M` is the model type and `I` is the view mixin type.
+The presenter **extends** `HermepPresenter<M, V>`, where `M` is the model type and `V` the view mixin type.
 
 **Critical rules:**
 
-- The constructor must set `this.viewModel` and `this.viewInterface`.
-- Override `init()` to initialize all model fields.
-- Override `dispose()` for cleanup.
-- Call `this.refreshView()` after modifying the model to update the UI.
-- Call `this.viewInterface.<method>()` to delegate view-specific actions (snackbar, navigation, dialog, focus...) to the page.
+- The constructor passes the view and a new model to `super(view, Model())`.
+- Override `init()` only for setup that cannot be a field initializer (loading data, listeners...). Override `dispose()` only to release what the presenter created.
+- Call `refreshView()` after modifying the model to update the UI.
+- Call `view.<method>()` for view-only actions (snackbar, navigation, dialog, focus...).
 - Business logic and model mutations live in the presenter, not in the page.
 
 ```dart
@@ -100,27 +92,15 @@ import 'package:hermep/hermep.dart';
 import 'example.dart';
 import 'example_model.dart';
 
-class ExamplePresenter with HermepPresenter<ExampleModel, ExampleView> {
-  ExamplePresenter(ExampleView viewInterface) {
-    this.viewModel = ExampleModel();
-    this.viewInterface = viewInterface;
-  }
-
-  @override
-  void dispose() {}
-
-  @override
-  void init() {
-    this.viewModel.counter = 0;
-    this.viewModel.title = 'Example';
-  }
+class ExamplePresenter extends HermepPresenter<ExampleModel, ExampleView> {
+  ExamplePresenter(ExampleView view) : super(view, ExampleModel());
 
   void onIncrementTap() {
-    this.viewModel.counter++;
-    this.refreshView();
+    model.counter++;
+    refreshView();
 
-    if (this.viewModel.counter == 10) {
-      this.viewInterface.showMessage('Well done!');
+    if (model.counter == 10) {
+      view.showMessage('Well done!');
     }
   }
 }
@@ -128,7 +108,7 @@ class ExamplePresenter with HermepPresenter<ExampleModel, ExampleView> {
 
 ### Step 4: Create the Page (`<name>.dart`)
 
-The page is a `StatefulWidget` whose `State` extends `HermepPage<M, P, W>` with three type parameters:
+The page is a `StatefulWidget` whose `State` extends `HermepPage<M, P, W>`:
 
 - `M` — the Model type
 - `P` — the Presenter type
@@ -138,11 +118,10 @@ The state class also mixes in the view mixin.
 
 **Critical rules:**
 
-- Override `createPresenter()` to instantiate the presenter, passing `this` as the view interface.
-- Access state via `this.viewModel.<field>`.
-- Call presenter methods via `this.presenter.<method>()`.
-- Override `afterViewInit()` for post-render initialization (called after first frame via `addPostFrameCallback`, skipped if the page was disposed before that frame).
-- Override `createAnimations()` for animation setup.
+- Override `createPresenter()` returning **your presenter type**, passing `this` as the view.
+- Read state via `model.<field>`, call logic via `presenter.<method>()`.
+- Override `afterViewInit()` for post-first-frame logic.
+- If you override `initState()` or `dispose()`, call `super` (they are `@mustCallSuper`).
 
 ```dart
 import 'package:flutter/material.dart';
@@ -155,28 +134,27 @@ mixin ExampleView {
 }
 
 class ExamplePage extends StatefulWidget {
-  ExamplePage({Key? key}) : super(key: key);
+  const ExamplePage({super.key});
 
   @override
-  _ExamplePageState createState() => _ExamplePageState();
+  State<ExamplePage> createState() => _ExamplePageState();
 }
 
 class _ExamplePageState
     extends HermepPage<ExampleModel, ExamplePresenter, ExamplePage>
     with ExampleView {
   @override
-  HermepPresenter createPresenter() => ExamplePresenter(this);
+  ExamplePresenter createPresenter() => ExamplePresenter(this);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(this.viewModel.title)),
-      body: Center(
-        child: Text(this.viewModel.counter.toString()),
-      ),
+      appBar: AppBar(title: Text(model.title)),
+      body: Center(child: Text('${model.counter}')),
       floatingActionButton: FloatingActionButton(
-        onPressed: this.presenter.onIncrementTap,
-        child: Icon(Icons.add),
+        key: const ValueKey('Increment_Button'),
+        onPressed: presenter.onIncrementTap,
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -200,162 +178,111 @@ For a feature called `profile`:
 
 ## Lifecycle
 
-The `HermepPage` manages the full lifecycle automatically in `initState()`:
+`HermepPage.initState()`:
 
-1. `createPresenter()` — instantiates the presenter
-2. `presenter.init()` — initializes model data
-3. `viewModel` and `presenter` are assigned to the state
-4. `createAnimations()` — sets up animation controllers
-5. Animation listeners are initialized (`_initAnimations()`)
-6. `afterViewInit()` — called after the first frame is rendered (post-frame callback), only if the page is still mounted
+1. `createPresenter()` — instantiates the presenter (and its model), then attaches it to the page
+2. `presenter.init()` — optional setup
+3. `afterViewInit()` — after the first frame, only if the page is still mounted
 
-On `dispose()`:
+`HermepPage.dispose()`:
 
-1. `presenter.dispose()` — custom cleanup
-2. All animation controllers and value notifiers are disposed
+1. `presenter.dispose()` — optional cleanup
+2. The presenter is detached (`mounted` becomes `false`)
+
+`init()` runs during `initState`: do not read inherited widgets there (`Theme.of`, `MediaQuery.of`, providers...). Use `afterViewInit()` or `build()`. To react to new widget arguments, override `didUpdateWidget` in the page (call `super`) and forward to the presenter.
 
 ## Refreshing the UI
 
-Use `refreshView()` to trigger a `setState()`. This method is available on both the presenter and the page state.
+`refreshView([fn])` exists on the presenter and the page. It runs `fn` (if given), then rebuilds the page if it is mounted, like `setState`.
 
 ```dart
-// From the presenter:
-this.refreshView();
+model.counter++;
+refreshView();
 
-// With a callback:
-this.refreshView(fn: () {
-  // custom setState logic
-});
-
-// Skip the refresh entirely:
-this.refreshView(force: false);
+// Or mutate inside the callback:
+refreshView(() => model.counter++);
 ```
 
-`refreshView()` is a no-op if the widget is not mounted, or if `force` is explicitly `false`. `force: true` behaves like the default (there is no way to refresh an unmounted widget).
+When the page is not mounted (disposed, or presenter unit test without a page), `fn` still runs and nothing is rebuilt. It never throws.
 
 ## Animations
 
-Hermep provides built-in animation support using `ValueNotifier<bool>` as triggers.
+Hermep does not manage animations. Use [flutter_animate](https://pub.dev/packages/flutter_animate), the recommended package: no `AnimationController`, no `TickerProviderStateMixin`, nothing to dispose. Add it to the app (`flutter pub add flutter_animate`).
 
-### Step 1: Declare animation fields in the model
-
-`hermep.dart` does not re-export Flutter, so import `package:flutter/widgets.dart` (or `material.dart`) wherever you use `ValueNotifier` / `Animation` (model, presenter, page).
+### Step 1: Keep a plain flag in the model
 
 ```dart
-import 'package:flutter/widgets.dart';
-import 'package:hermep/hermep.dart';
-
 class AnimatedModel with HermepModel {
-  late ValueNotifier<bool> triggerAnimation;
-  late Animation<double> sizeAnimation;
+  bool isBig = false;
 }
 ```
 
-### Step 2: Initialize the ValueNotifier in the presenter's `init()`
+### Step 2: Change it from the presenter, then refresh
 
 ```dart
-@override
-void init() {
-  this.viewModel.triggerAnimation = ValueNotifier(false);
+void onToggleTap() {
+  model.isBig = !model.isBig;
+  refreshView();
 }
 ```
 
-### Step 3: Set up animations in the page's `createAnimations()`
+### Step 3: Bind the animation `target` to the flag in the page
 
-The page must mix in `TickerProviderStateMixin` for `vsync`.
-
-Map each `ValueNotifier<bool>` to an `AnimationController` in `this.animationControllers`.
+`target: 1` plays the effects forward, `target: 0` plays them in reverse. Only the animated widget repaints on each frame.
 
 ```dart
-class _AnimatedPageState
-    extends HermepPage<AnimatedModel, AnimatedPresenter, AnimatedPage>
-    with AnimatedView, TickerProviderStateMixin {
+import 'package:flutter_animate/flutter_animate.dart';
 
-  @override
-  void createAnimations() {
-    this.animationControllers = {
-      this.viewModel.triggerAnimation: AnimationController(
-        duration: const Duration(seconds: 2),
-        vsync: this,
-      ),
-    };
-
-    this.viewModel.sizeAnimation = Tween<double>(
-      begin: 50,
-      end: 300,
-    ).animate(this.animationControllers.values.first)
-      ..addListener(() => this.refreshView());
-  }
-}
+const FlutterLogo(size: 50)
+    .animate(target: model.isBig ? 1 : 0)
+    .scaleXY(end: 6, duration: 1.seconds, curve: Curves.easeInOut)
 ```
 
-### Step 4: Trigger animations from the presenter
-
-```dart
-// Start animation (forward)
-this.viewModel.triggerAnimation.value = true;
-
-// Reverse animation
-this.viewModel.triggerAnimation.value = false;
-
-// Toggle animation
-this.viewModel.triggerAnimation.value = !this.viewModel.triggerAnimation.value;
-```
-
-Hermep automatically listens to the `ValueNotifier` and calls `animation.forward()` or `animation.reverse()` accordingly. The listener only fires when the value **changes**: setting `true` while it is already `true` does nothing.
-
-The `ValueNotifier` must be created in the presenter's `init()` (which runs before `createAnimations()`). Notifiers registered in `animationControllers` are disposed together with their controller by Hermep: never dispose them yourself.
-
-### Step 5: Use animation values in `build()`
-
-```dart
-Container(
-  height: this.viewModel.sizeAnimation.value,
-  width: this.viewModel.sizeAnimation.value,
-  child: FlutterLogo(),
-)
-```
+For an entrance animation played once when the widget appears, use `.animate()` without `target` (e.g. `.animate().fadeIn(duration: 300.ms)`).
 
 ## Testing
 
-Hermep pages are fully testable. Access the presenter and model directly from tests.
+### Presenter unit tests (no widget)
 
-### Unit Testing (presenter only, no widget)
-
-Create a mock view class implementing the view mixin, then test the presenter directly.
-
-**Limitation**: `refreshView()`, `context` and `mounted` cast `viewInterface` to `HermepPage`, so they throw with a mock view. Unit tests with a mock can cover `init()` and logic that does not refresh the view or read the context; anything calling `refreshView()` must be tested as a widget test.
+Give the presenter a fake view implementing the mixin. Without a page, `refreshView(fn)` runs `fn` only, `mounted` is `false` and `context` throws a `StateError`. Call `init()` yourself if the presenter overrides it.
 
 ```dart
-class MockExampleView with ExampleView {
+class FakeExampleView with ExampleView {
+  final messages = <String>[];
+
   @override
-  void showMessage(String message) {}
+  void showMessage(String message) => messages.add(message);
 }
 
-test('should init model', () {
-  ExampleView mockView = MockExampleView();
-  ExamplePresenter presenter = ExamplePresenter(mockView);
-  presenter.init();
-  expect(presenter.viewModel.counter, 0);
+test('shows a message at 10', () {
+  final view = FakeExampleView();
+  final presenter = ExamplePresenter(view)..init();
+
+  for (var i = 0; i < 10; i++) {
+    presenter.onIncrementTap();
+  }
+
+  expect(presenter.model.counter, 10);
+  expect(view.messages, ['Well done!']);
 });
 ```
 
-### Widget Testing (full integration)
+### Widget tests
 
-Pump the page, then extract presenter and model from the state:
+Pump the page, then read presenter and model from its state:
 
 ```dart
 late ExamplePresenter presenter;
 late ExampleModel model;
 
 Future<void> setup(WidgetTester tester) async {
-  await tester.pumpWidget(MaterialApp(home: ExamplePage()));
+  await tester.pumpWidget(const MaterialApp(home: ExamplePage()));
   await tester.pumpAndSettle();
 
   final HermepPage<ExampleModel, ExamplePresenter, StatefulWidget> state =
       tester.state(find.byType(ExamplePage));
   presenter = state.presenter;
-  model = state.viewModel;
+  model = state.model;
 }
 
 testWidgets('should increment counter', (WidgetTester tester) async {
@@ -363,8 +290,8 @@ testWidgets('should increment counter', (WidgetTester tester) async {
   expect(model.counter, 0);
 
   // Via UI interaction
-  await tester.tap(find.byKey(ValueKey('Increment_Button')));
-  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('Increment_Button')));
+  await tester.pump();
   expect(model.counter, 1);
 
   // Via presenter directly
@@ -374,46 +301,100 @@ testWidgets('should increment counter', (WidgetTester tester) async {
 });
 ```
 
-**Key pattern**: Use `tester.state(find.byType(YourPage))` typed as `HermepPage<YourModel, YourPresenter, StatefulWidget>` to access `.presenter` and `.viewModel`. The page state class is private, so it cannot be named in tests; `StatefulWidget` as the last type argument works for any page. Do not use `dynamic`: it loses type checking.
+**Key pattern**: the page state class is private, so read it as `HermepPage<YourModel, YourPresenter, StatefulWidget>`; `StatefulWidget` as the last type argument works for any page. Do not use `dynamic`: it loses type checking.
 
 ## API Reference
 
 ### `HermepModel` (mixin)
 
-Empty mixin used as a marker for model classes. Declare all state fields with `late`.
+Marker mixin for model classes. Required by the `M` type bounds.
 
-### `HermepPresenter<M, I>` (mixin)
+### `HermepPresenter<M extends HermepModel, V>` (abstract class)
 
-| Member                                            | Type           | Description                                    |
-| ------------------------------------------------- | -------------- | ---------------------------------------------- |
-| `viewModel`                                       | `M`            | The model instance (set in constructor)        |
-| `viewInterface`                                   | `I`            | The view mixin instance (set in constructor)   |
-| `context`                                         | `BuildContext` | The page's BuildContext (getter)               |
-| `mounted`                                         | `bool`         | Whether the page is currently mounted (getter) |
-| `init()`                                          | `void`         | Abstract — initialize model data               |
-| `dispose()`                                       | `void`         | Abstract — cleanup resources                   |
-| `refreshView({bool? force, void Function()? fn})` | `void`         | Triggers setState on the page                  |
+| Member                         | Type           | Description                                             |
+| ------------------------------ | -------------- | ------------------------------------------------------- |
+| `HermepPresenter(view, model)` | constructor    | Call it with `super(view, Model())`                     |
+| `view`                         | `V` (final)    | The view interface                                      |
+| `model`                        | `M` (final)    | The model                                               |
+| `init()`                       | `void`         | Optional — setup, called once by the page               |
+| `dispose()`                    | `void`         | Optional — cleanup, called once by the page             |
+| `refreshView([fn])`            | `void`         | Runs `fn`, rebuilds the page if mounted                 |
+| `mounted`                      | `bool`         | Whether attached to a mounted page                      |
+| `context`                      | `BuildContext` | The page context; throws `StateError` when not attached |
 
-### `HermepPage<M, P, W>` (abstract class extending `State<W>`)
+### `HermepPage<M extends HermepModel, P extends HermepPresenter<M, Object?>, W extends StatefulWidget>` (abstract class extending `State<W>`)
 
-| Member                                            | Type                                            | Description                                    |
-| ------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| `viewModel`                                       | `M`                                             | The model instance                             |
-| `presenter`                                       | `P`                                             | The presenter instance                         |
-| `animationControllers`                            | `Map<ValueNotifier<bool>, AnimationController>` | Animation controllers mapped to triggers       |
-| `createPresenter()`                               | `HermepPresenter`                               | Abstract — instantiate the presenter           |
-| `createAnimations()`                              | `void`                                          | Override to set up animations (optional)       |
-| `afterViewInit()`                                 | `void`                                          | Override for post-first-frame logic (optional) |
-| `refreshView({bool? force, void Function()? fn})` | `void`                                          | Triggers setState if mounted                   |
-| `disposeAnimationController()`                    | `void`                                          | Manually dispose all animation controllers     |
+| Member              | Type             | Description                                                 |
+| ------------------- | ---------------- | ----------------------------------------------------------- |
+| `presenter`         | `P` (late final) | The presenter                                               |
+| `model`             | `M` (getter)     | Shortcut for `presenter.model`                              |
+| `createPresenter()` | `P`              | Abstract — create the presenter, passing `this` as the view |
+| `afterViewInit()`   | `void`           | Optional — after the first frame, if still mounted          |
+| `refreshView([fn])` | `void`           | Runs `fn`, rebuilds the page if mounted                     |
+
+## Migrating from 1.x
+
+| 1.x | 2.0 |
+| --- | --- |
+| `class P with HermepPresenter<M, V>` | `class P extends HermepPresenter<M, V>` |
+| Constructor setting `this.viewModel = ...; this.viewInterface = ...;` | `P(V view) : super(view, M());` |
+| `viewModel` (page & presenter) | `model` |
+| `viewInterface` | `view` |
+| Required empty `init()` / `dispose()` overrides | Optional: delete the empty ones |
+| `HermepPresenter createPresenter()` | `P createPresenter()` (your presenter type) |
+| `refreshView(force: false)` | Remove the call |
+| `refreshView(fn: f)` | `refreshView(f)` |
+| `ValueNotifier<bool>` animation trigger in the model | A `bool`, set by the presenter followed by `refreshView()` |
+| `createAnimations()` + `animationControllers = {notifier: controller}` | `widget.animate(target: model.flag ? 1 : 0).fade()...` (flutter_animate) |
+| Controllers passed down to child widgets | Pass the model flag and animate in the child with flutter_animate |
+| `disposeAnimationController()`, `TickerProviderStateMixin` | Remove them (keep the mixin if the page still owns other `AnimationController`s) |
+| `HermepView` | Removed: declare your own view mixin |
+| `final dynamic state = tester.state(...)` | `final HermepPage<M, P, StatefulWidget> state = tester.state(...)` |
+
+### Presenters that already extend a class
+
+`class P extends Base with HermepPresenter<M, V>` no longer compiles: `HermepPresenter` is a class. If `Base` has no constructor, turn it into a mixin and swap the two:
+
+```dart
+mixin Base {
+  // ...
+}
+
+class P extends HermepPresenter<M, V> with Base {
+  P(V view) : super(view, M());
+}
+```
+
+Otherwise make `Base` extend `HermepPresenter<M, V>` (with `M` and `V` as its own type parameters) and forward the view and model to its constructor.
+
+### Renaming `viewModel` / `viewInterface` safely
+
+Never do a blind find & replace: `model` and `view` are common names, and a local variable, parameter or field with that name silently hides the Hermep member. The code still compiles but does something else:
+
+```dart
+// 1.x
+final model = await loader.load();
+viewModel.items = model.items;
+
+// Blind find & replace: assigns the items to themselves, the page model never changes
+final model = await loader.load();
+model.items = model.items;
+```
+
+Migrate in this order:
+
+1. In pages and presenters, rename your own fields, local variables and parameters named `model` or `view` (e.g. `loaded`, `selectedView`).
+2. Rename `viewModel` → `model` and `viewInterface` → `view` only where they refer to Hermep members (fix the analyzer's undefined-name errors). A widget with its own `viewModel` field is unrelated: leave it.
+3. Search for `dynamic` accesses (`(state as dynamic).viewModel`, `final dynamic state = ...; state.viewModel`), mostly in integration tests: the analyzer cannot catch them and they fail at runtime.
 
 ## Common Mistakes to Avoid
 
-1. **Forgetting to call `refreshView()`** after modifying model state — the UI will not update.
-2. **Not initializing model fields in `init()`** — `late` fields will throw if accessed before assignment.
-3. **Missing `TickerProviderStateMixin`** when using animations — `vsync: this` requires it.
-4. **Putting business logic in the page** — logic belongs in the presenter; the page only handles UI rendering and view interface implementations.
-5. **Not passing `this` to the presenter constructor** — the presenter needs the view reference to call view methods.
-6. **Passing a mock view to a presenter that calls `refreshView()`/`context`/`mounted`** — these cast the view to `HermepPage` and throw outside a real page.
-7. **Disposing a `ValueNotifier` registered in `animationControllers`** — Hermep already disposes it.
-8. **Forgetting the third type parameter `W`** — `HermepPage<M, P, W>` requires the StatefulWidget type as the third generic parameter.
+1. **Forgetting to call `refreshView()`** after modifying the model — the UI will not update.
+2. **Using `with HermepPresenter`** — since 2.0 the presenter is a class: `extends HermepPresenter<M, V>`.
+3. **Putting business logic in the page** — logic belongs in the presenter; the page renders and implements view-only actions.
+4. **Not passing `this` to the presenter constructor** in `createPresenter()`.
+5. **Reading inherited widgets in `init()`** — it runs during `initState`; use `afterViewInit()` or `build()`.
+6. **Looking for Hermep animation APIs** (`createAnimations`, `registerAnimation`, `animationControllers`) — they do not exist in 2.x: use flutter_animate with `target` bound to a model flag.
+7. **Calling `refreshView()` on every animation frame** — let flutter_animate run the animation; only refresh when the model flag changes.
+8. **Overriding `initState()`/`dispose()` without calling `super`**.
+9. **Forgetting the third type parameter `W`** — `HermepPage<M, P, W>` requires the StatefulWidget type.
