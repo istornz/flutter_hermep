@@ -26,7 +26,7 @@ void main() {
     expect(find.text('Animation'), findsOneWidget);
     expect(tester.getSize(find.byType(FlutterLogo)), const Size(50, 50));
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.swap_vert));
     await tester.pumpAndSettle();
 
     expect(tester.getSize(find.byType(FlutterLogo)), const Size(300, 300));
